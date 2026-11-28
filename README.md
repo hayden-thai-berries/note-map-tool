@@ -96,7 +96,7 @@ The Tickets tab shows tickets and projects as a Kanban board (To do, In progress
 - On the Map tab, linked cards and departments show a small badge with the number of open tickets. Tap a card to see its tickets and jump to them.
 - To create a ticket from the map, tap a sheet or app, type a title in "Add a ticket to ..." and press Add. It is saved as a To do ticket linked to that card. Press More... to add the owner, link and notes in the Tickets tab first.
 - A ticket linked to something that is no longer on the map shows "unlinked" and a warning under the map.
-- Tickets are saved to `maps/<map>.tickets.json` (for example `maps/work.tickets.json`), with the previous version kept as `.bak`. This needs `server.py`, which `start.command` runs.
+- Tickets are saved inside the map's Data file in your Map folder (for example `work.json`). Every save takes a Snapshot first, and the previous version is kept as `.bak`. The old `maps/<map>.tickets.json` files are only read, by **Import legacy map…**.
 - `maps/work.tickets.json` is private and not tracked by git. `maps/demo.tickets.json` is the example, shown with `?map=demo.md`.
 
 ## Files
