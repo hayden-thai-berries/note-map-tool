@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (Web version works with no server)
 
-**Status:** ready-for-agent
+**Status:** done
 
 Phase: 1 (macOS + Web). Needed for migration: once the server is gone, Snapshots must be reachable from the app, not only from the folder on disk.
 

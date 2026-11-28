@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Platform interface)
 
-**Status:** ready-for-agent
+**Status:** done
 
 Phase: 1 (macOS + Web). ADR 0003 and its update.
 

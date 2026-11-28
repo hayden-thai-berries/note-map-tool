@@ -4,7 +4,7 @@
 
 **Blocked by:** 06 (AI logic moves to JavaScript), 07 (macOS app with a Map folder)
 
-**Status:** ready-for-agent
+**Status:** done
 
 Phase: 1 (macOS + Web). ADR 0003 and its update.
 

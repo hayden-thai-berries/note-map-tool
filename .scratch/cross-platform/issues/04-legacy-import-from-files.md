@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (Web version works with no server)
 
-**Status:** ready-for-agent
+**Status:** done
 
 Phase: 1 (macOS + Web). Needed for migration: maps that only exist as legacy files must still be importable once the server is gone.
 

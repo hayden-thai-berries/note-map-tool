@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (Open and Download), 04 (Legacy import from files), 05 (See and restore Snapshots), 08 (AI in the macOS app)
 
-**Status:** ready-for-agent
+**Status:** done
 
 Phase: 1 (macOS + Web), last ticket.
 

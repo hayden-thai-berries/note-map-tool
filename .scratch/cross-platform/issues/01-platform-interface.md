@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 Phase: 1 (macOS + Web). Spec: `.scratch/cross-platform/spec.md`, ADR 0004.
 

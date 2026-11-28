@@ -1,6 +1,6 @@
 # Plan: Cross-platform app (macOS, Windows, Web, iPadOS)
 
-Status: planned, nothing built. Work is tracked as tickets 01 to 12 in `.scratch/cross-platform/issues/` (spec: `.scratch/cross-platform/spec.md`): phase 1 is macOS + Web (01 to 09), phase 2 is touch, Windows and iPad (10 to 12). The tickets supersede the step numbering below. Decisions are in [ADR 0004](adr/0004-tauri-shell-replaces-local-server.md) and the update to [ADR 0003](adr/0003-ai-calls-only-from-the-server.md). Terms follow `GLOSSARY.md` (Map folder, Data file, Snapshot, Base hash).
+Status: phase 1 (tickets 01 to 09) built on `feat/cross-platform-phase-1`; phase 2 (tickets 10 to 12) not started. Work is tracked as tickets 01 to 12 in `.scratch/cross-platform/issues/` (spec: `.scratch/cross-platform/spec.md`): phase 1 is macOS + Web (01 to 09), phase 2 is touch, Windows and iPad (10 to 12). The tickets supersede the step numbering below. Decisions are in [ADR 0004](adr/0004-tauri-shell-replaces-local-server.md) and the update to [ADR 0003](adr/0003-ai-calls-only-from-the-server.md). Terms follow `GLOSSARY.md` (Map folder, Data file, Snapshot, Base hash).
 
 ## Goal
 
