@@ -56,3 +56,16 @@ test('AI status never contains a key, and AI is off in the browser', async () =>
   const p = browserPlatform(memoryBackend()), st = await p.ai.status();
   assert.ok(!/apiKey|sk-/i.test(JSON.stringify(st))); assert.equal(st.on, false);
 });
+
+test('sha256 fallback (no crypto.subtle) matches the real SHA-256', async () => {
+  const { sha256Bytes, sha256 } = await lib('platform/common.js');
+  const { createHash } = await import('node:crypto');
+  const enc = new TextEncoder();
+  for (const s of ['', 'abc', 'x'.repeat(55), 'x'.repeat(56), 'x'.repeat(64), 'é日本語 '.repeat(500), JSON.stringify({ a: 1 }).repeat(3000)]) {
+    assert.equal(sha256Bytes(enc.encode(s)), createHash('sha256').update(s).digest('hex'));
+  }
+  const real = globalThis.crypto; // pretend we are on http://<ip>, where crypto.subtle is missing
+  Object.defineProperty(globalThis, 'crypto', { value: {}, configurable: true });
+  try { assert.equal(await sha256('abc'), createHash('sha256').update('abc').digest('hex')); }
+  finally { Object.defineProperty(globalThis, 'crypto', { value: real, configurable: true }); }
+});
