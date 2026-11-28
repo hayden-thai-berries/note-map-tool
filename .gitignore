@@ -20,3 +20,5 @@ data/*
 
 # AI provider key (see docs/AI.md); never commit
 data/.ai.json
+src-tauri/target/
+src-tauri/gen/

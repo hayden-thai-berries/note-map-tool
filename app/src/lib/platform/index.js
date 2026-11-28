@@ -4,11 +4,13 @@
  * No view or library module calls the network for storage or AI; they call platform(). */
 import { serverPlatform } from './server.js';
 import { browserPlatform } from './browser.js';
+import { isNative, nativePlatform } from './native.js';
 
 let current = null;
 
-/* Picked once, before the first render: the local server when it answers, browser storage otherwise (a static host answers /api/data with a web page, not a list). */
+/* Picked once, before the first render: the desktop app's native core when running inside it, else the local server when it answers, browser storage otherwise (a static host answers /api/data with a web page, not a list). */
 export async function initPlatform() {
+  if (isNative()) { current = await nativePlatform(); return current; }
   try {
     const r = await fetch('/api/data', { cache: 'no-store' });
     if (r.ok && Array.isArray(await r.json())) { current = serverPlatform; return current; }

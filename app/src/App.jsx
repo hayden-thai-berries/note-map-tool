@@ -26,7 +26,7 @@ function Message({ title, children }) {
 export default function App() {
   const r = useRecords();
   const [names, setNames] = useState(null), [file, setFile] = useState(null), [state, setState] = useState({ status: 'loading' });
-  const [ws, setWsState] = useState(hashWs), [sel, setSel] = useState(null), [fIdx, setFIdx] = useState(0), [creating, setCreating] = useState(false), [dialog, setDialog] = useState(null), [noteOpen, setNoteOpen] = useState(() => { try { return localStorage.getItem('browser-note-dismissed') !== '1'; } catch { return true; } });
+  const [ws, setWsState] = useState(hashWs), [sel, setSel] = useState(null), [fIdx, setFIdx] = useState(0), [creating, setCreating] = useState(false), [dialog, setDialog] = useState(null), [startupOpen, setStartupOpen] = useState(true), [noteOpen, setNoteOpen] = useState(() => { try { return localStorage.getItem('browser-note-dismissed') !== '1'; } catch { return true; } });
   const created = (n) => { setCreating(false); setNames((l) => [...(l || []).filter((x) => x.name !== n), { name: n, hasData: true }].sort((a, b) => a.name.localeCompare(b.name))); setFile(n); setState({ status: 'ready' }); };
   const browser = platform().name === 'browser';
   const dismissNote = () => { setNoteOpen(false); try { localStorage.setItem('browser-note-dismissed', '1'); } catch { /* fine */ } };
@@ -36,20 +36,23 @@ export default function App() {
     {dialog === 'legacy' && <ImportLegacyFiles taken={(names || []).map((x) => x.name)} onDone={imported} onClose={() => setDialog(null)} />}
   </>;
   const fileLinks = <div className="mb-3 flex flex-wrap gap-x-3 px-1 text-xs text-slate-500"><button type="button" className="hover:text-blue-600" onClick={() => setDialog('open')}>Open a Data file…</button><button type="button" className="hover:text-blue-600" onClick={() => setDialog('legacy')}>Import legacy map…</button></div>;
-  const note = browser && noteOpen && <div role="note" className="flex items-start justify-between gap-3 bg-amber-50 px-4 py-1.5 text-xs text-slate-700">Maps in the web version are kept in this browser only. Clearing site data removes them, so Download a copy now and then.<button type="button" aria-label="Dismiss" className="text-slate-500 hover:text-slate-800" onClick={dismissNote}>×</button></div>;
+  const startup = platform().startupNotice;
+  const note = startup && startupOpen ? <div role="note" className="flex items-start justify-between gap-3 bg-emerald-50 px-4 py-1.5 text-xs text-slate-700">{startup}<button type="button" aria-label="Dismiss" className="text-slate-500 hover:text-slate-800" onClick={() => setStartupOpen(false)}>×</button></div> : browser && noteOpen && <div role="note" className="flex items-start justify-between gap-3 bg-amber-50 px-4 py-1.5 text-xs text-slate-700">Maps in the web version are kept in this browser only. Clearing site data removes them, so Download a copy now and then.<button type="button" aria-label="Dismiss" className="text-slate-500 hover:text-slate-800" onClick={dismissNote}>×</button></div>;
   const setWs = (k) => { setWsState(k); history.replaceState(null, '', '#' + k); };
   const pickMap = (n) => { if (!isDirty() || window.confirm('You have unsaved changes in this map. Discard them?')) setFile(n); };
 
   /* every map that has a data file or old files */
-  useEffect(() => {
+  const loadList = () => {
     platform().storage.listMaps().then((info) => {
       const list = info.map((x) => x.name);
       setNames(info);
+      const last = (() => { try { return localStorage.getItem('last-map'); } catch { return null; } })();
       const want = new URLSearchParams(location.search).get('map')?.replace(/\.md$/, '');
-      setFile(list.includes(want) ? want : list.includes('work') ? 'work' : list[0] || null);
+      setFile(list.includes(want) ? want : list.includes(last) ? last : list.includes('work') ? 'work' : list[0] || null);
       if (!list.length) setState({ status: 'empty' });
-    }).catch((e) => setState({ status: 'error', message: e.message }));
-  }, []);
+    }).catch((e) => setState(e.message === 'NO_FOLDER' ? { status: 'no-folder' } : { status: 'error', message: e.message }));
+  };
+  useEffect(loadList, []);
   useEffect(() => {
     if (!file) return;
     setState({ status: 'loading' }); setSel(null); setFIdx(0);
@@ -57,11 +60,13 @@ export default function App() {
       if (!got) return setState({ status: 'needs-import' });
       openData(file, got.data, got.hash); setState({ status: 'ready' });
     }).catch((e) => setState({ status: 'error', message: e.message }));
+    try { localStorage.setItem('last-map', file); } catch { /* fine */ }
     const u = new URL(location.href); u.searchParams.set('map', file); history.replaceState(null, '', u);
   }, [file]);
   /* the import panel finished: the data file now exists */
   useEffect(() => { if (state.status === 'needs-import' && r.name === file && r.data) { setState({ status: 'ready' }); setNames((l) => l.map((x) => (x.name === file ? { ...x, hasData: true } : x))); } }, [r.name, r.data, state.status, file]);
 
+  if (state.status === 'no-folder') return <div className="grid h-full place-items-center p-8"><div className="max-w-md text-center"><h1 className="mb-2 text-lg font-semibold">Choose your Map folder</h1><p className="mb-4 text-sm text-slate-600">Your maps are saved as files in a folder you choose. Pick your existing <code>data</code> folder to carry on where you left off, or an empty folder to start fresh.</p><button type="button" className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700" onClick={() => platform().folder.choose().then((r) => { if (r) { setState({ status: 'loading' }); loadList(); } }).catch((e) => setState({ status: 'error', message: e.message }))}>Choose folder…</button></div></div>;
   if (state.status === 'error') return <Message title="Cannot load your records">{state.message}. Nothing has been changed.</Message>;
   if (state.status === 'empty') return <div className="grid h-full place-items-center p-8"><div className="w-80"><h1 className="mb-1 text-lg font-semibold">Start your first map</h1><p className="mb-3 text-sm text-slate-600">A map is the sheets your organisation uses, who owns them, and how data flows between them.</p><NewMap onCreated={created} /><p className="mt-3 text-center text-xs text-slate-500">or</p><div className="mt-1 flex justify-center gap-3 text-sm"><button type="button" className="text-blue-600 hover:underline" onClick={() => setDialog('open')}>Open a Data file</button><button type="button" className="text-blue-600 hover:underline" onClick={() => setDialog('legacy')}>Import legacy map</button></div>{browser && noteOpen && <div className="mt-4">{note}</div>}</div>{dialogs}</div>;
   if (!names || !file || state.status === 'loading') return <Message title="Loading…" />;
