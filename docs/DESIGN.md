@@ -4,12 +4,12 @@
 
 ## Storage rules
 
-The files are the database (see *Data file* in `GLOSSARY.md`). `server.py` is the only thing that writes, so every rule lives in one place and has tests.
+The files are the database (see *Data file* in `GLOSSARY.md`). the storage layer (`src-tauri/src/store.rs` in the app, `app/src/lib/platform/browser.js` on the web) is the only thing that writes, so every rule lives in one place and has tests.
 
 | # | Rule | Where it is enforced |
 |---|------|----------------------|
 | 1 | Same formats: `.md`, `.flows.md`, `.tickets.json`. New fields are optional (e.g. an indented `Purpose:` line), so old files always load. | parsers in `app/src/lib/` |
-| 2 | Every save first copies the old file to `maps/.history/<name>/` (last 20) and to `<name>.bak`. | `server.py`, `scripts/test_server.py` |
+| 2 | Every save first copies the old file to `maps/.history/<name>/` (last 20) and to `<name>.bak`. | `src-tauri/src/store.rs`, `scripts/test-platform.mjs` |
 | 3 | A save carries the *base hash*. If the file changed on disk since it was loaded, the server answers 409 and writes nothing. The page then offers Reload or Overwrite (Overwrite still snapshots the other version). | same |
 | 4 | Writes go to a temp file, then replace, so a crash never leaves half a file. | same |
 | 5 | Explicit **Save** (⌘S) with an unsaved-changes marker and a leave-page warning. No autosave. A save refused with 409 shows *Reload* or *Overwrite*. A modal's own Save is the exception: it writes at once ([ADR 0002](adr/0002-modal-save-writes-to-disk.md)). | `Toolbar.jsx`, `lib/records.js`, `scripts/e2e-local.mjs` |
@@ -19,7 +19,7 @@ The files are the database (see *Data file* in `GLOSSARY.md`). `server.py` is th
 ```mermaid
 sequenceDiagram
   participant P as Page (React)
-  participant S as server.py
+  participant S as Storage layer
   participant M as maps/
   P->>S: GET /maps/work.md
   S-->>P: text + X-Content-Hash
@@ -63,7 +63,7 @@ Owners stay plain text; the pick-list offers the department's members. A departm
 2. Every old file round-trips parse → write with no data lost.
 3. Every map imports into a Data file and exports back to the old formats with nothing lost, the same result every run.
 4. Edit tests: remove/restore is exact for every order (exhaustive cases and 2000 random sequences), edits keep the file valid, renames never break links.
-5. `server.py` storage tests (history, 409, force, size, origin, data-file shape).
+5. Storage tests (`cargo test`, `scripts/test-platform.mjs`: history, conflict, force, size, data-file shape).
 
 `npm run e2e` drives the real app in Chrome on throwaway sandboxes: import, edit, save, undo, delete, restore and conflict (`e2e-local`); a whole map built from an empty folder with no legacy file (`e2e-from-scratch`); and opening a file from an earlier build (`e2e-upgrade`).
 CI can only run the gate on the `demo.*` files; run it locally before each commit.

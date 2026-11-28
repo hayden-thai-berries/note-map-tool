@@ -1,30 +1,29 @@
-// Shared plumbing for the browser end-to-end checks: a throwaway sandbox folder, server.py on it, Vite, and Chrome driven over CDP.
+// Shared plumbing for the browser end-to-end checks: a throwaway sandbox folder, a small Node test server on it, and Chrome driven over CDP. The page runs through the test Platform (scripts/lib/test-platform.js), which stands in for the desktop app native core.
 // Nothing here ever touches maps/ or data/ of the real project.
-import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process';
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { startTestServer } from './test-server.mjs';
 const root = path.resolve(import.meta.dirname, '../..'), SERVER = 8021, VITE = 5181, CDP = 9333;
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/* web: true serves only the built app as static files (no server.py), so the app runs on browser storage */
+/* web: true serves only the built app as static files (no server), so the app runs on browser storage */
 export async function harness({ files = [], data = {}, web = false } = {}) {
   const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), 'sheets-map-e2e-')), procs = [];
   fs.mkdirSync(path.join(sandbox, 'maps')); fs.mkdirSync(path.join(sandbox, 'data'));
   for (const f of files) fs.copyFileSync(path.join(root, 'maps', f), path.join(sandbox, 'maps', f));
   for (const [name, obj] of Object.entries(data)) fs.writeFileSync(path.join(sandbox, 'data', name), JSON.stringify(obj, null, 2) + '\n');
   const run = (cmd, args, opts) => { const p = spawn(cmd, args, { stdio: 'ignore', ...opts }); procs.push(p); return p; };
-  const dev = !web && !!process.env.E2E_DEV; // default: the real one-port setup (server.py serves the built app/dist); E2E_DEV=1 uses Vite instead
-  if (!dev && !web) { fs.mkdirSync(path.join(sandbox, 'app')); fs.symlinkSync(path.join(root, 'app/dist'), path.join(sandbox, 'app/dist')); }
-  if (web) run('python3', ['-m', 'http.server', String(SERVER), '--bind', '127.0.0.1'], { cwd: path.join(root, 'app/dist') });
-  else run('python3', ['server.py'], { cwd: root, env: { ...process.env, SHEETS_MAP_ROOT: sandbox, PORT: String(SERVER) } });
-  if (dev) run('node', [path.join(root, 'app/node_modules/vite/bin/vite.js'), '--port', String(VITE), '--strictPort'], { cwd: path.join(root, 'app'), env: { ...process.env, SHEETS_MAP_SERVER: `http://127.0.0.1:${SERVER}` } });
+  const dev = false; // the built app/dist is always what is tested
+  const server = await startTestServer({ root: sandbox, port: SERVER, dist: path.join(root, 'app/dist'), web });
   run(CHROME, ['--headless=new', '--use-mock-keychain', '--disable-gpu', `--remote-debugging-port=${CDP}`, `--user-data-dir=${path.join(sandbox, 'chrome')}`, '--window-size=1440,900', 'about:blank']);
-  for (let i = 0; i < 80; i++) { try { await fetch(`http://localhost:${dev ? VITE : SERVER}/`); await fetch(`http://127.0.0.1:${CDP}/json/version`); await fetch(`http://127.0.0.1:${SERVER}/${web ? '' : 'api/data'}`); break; } catch { await sleep(250); } }
+  for (let i = 0; i < 80; i++) { try { await fetch(`http://localhost:${dev ? VITE : SERVER}/`); await fetch(`http://127.0.0.1:${CDP}/json/version`); break; } catch { await sleep(250); } }
   const tab = await (await fetch(`http://127.0.0.1:${CDP}/json/new?about:blank`, { method: 'PUT' })).json();
   const ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise((r) => (ws.onopen = r));
   let id = 0; const wait = new Map(), errors = [];
   ws.onmessage = (m) => { const d = JSON.parse(m.data); wait.get(d.id)?.(d); if (d.method === 'Runtime.exceptionThrown') errors.push(JSON.stringify(d.params.exceptionDetails).slice(0, 240)); };
   const send = (method, params = {}) => new Promise((res) => { const n = ++id; wait.set(n, res); ws.send(JSON.stringify({ id: n, method, params })); });
   await send('Runtime.enable');
+  await send('Page.enable');
+  if (!web) await send('Page.addScriptToEvaluateOnNewDocument', { source: fs.readFileSync(path.join(root, 'scripts/lib/test-platform.js'), 'utf8') });
   const js = async (expr) => { const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }); if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description?.split('\n')[0] || r.result.exceptionDetails.text); return r.result.result.value; };
   const until = async (expr, what, ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { try { if (await js(expr)) return true; } catch {} await sleep(150); } throw new Error('timed out waiting for ' + what + ' | page says: ' + JSON.stringify(await js('document.body.innerText.slice(0, 260)').catch(() => '?')) + ' | errors: ' + errors.slice(0, 2).join(' ; ')); };
   const q = JSON.stringify;
@@ -64,7 +63,7 @@ export async function harness({ files = [], data = {}, web = false } = {}) {
     emulate: (features) => send('Emulation.setEmulatedMedia', { features: Object.entries(features).map(([name, value]) => ({ name, value })) }),
     /* choose files in an <input type=file> found by aria-label */
     setFiles: async (aria, paths) => { const doc = await send('DOM.getDocument'); const n = await send('DOM.querySelector', { nodeId: doc.result.root.nodeId, selector: `[aria-label=${JSON.stringify(aria)}]` }); await send('DOM.setFileInputFiles', { nodeId: n.result.nodeId, files: paths }); },
-    finish: () => procs.forEach((p) => p.kill()),
+    finish: () => { procs.forEach((p) => p.kill()); server.close(); },
   };
   return H;
 }

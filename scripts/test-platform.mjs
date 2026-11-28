@@ -1,19 +1,9 @@
-// The Platform contract: the same cases run against browser storage and against the local server (server.py on a throwaway folder).
+// The Platform contract on browser storage (in memory here). The same cases run against the native core in src-tauri/src/store.rs (cargo test).
 // Run: node --test scripts/test-platform.mjs
-import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { pathToFileURL } from 'node:url';
+import test from 'node:test'; import assert from 'node:assert/strict'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
 const lib = (f) => import(pathToFileURL(path.join(import.meta.dirname, '../app/src/lib', f)).href);
-const { browserPlatform, memoryBackend } = await lib('platform/browser.js'), { serverPlatform } = await lib('platform/server.js'), { emptyData } = await lib('schema.js');
-const root = path.resolve(import.meta.dirname, '..'), PORT = 8031, ORIGIN = `http://localhost:${PORT}`;
-
-/* the server platform uses page-relative URLs, so give node's fetch the page's origin */
-const realFetch = globalThis.fetch;
-globalThis.fetch = (u, init = {}) => (typeof u === 'string' && u.startsWith('/') ? realFetch(ORIGIN + u, { ...init, headers: { Origin: ORIGIN, ...(init.headers || {}) } }) : realFetch(u, init));
-const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), 'platform-test-')); fs.mkdirSync(path.join(sandbox, 'data')); fs.mkdirSync(path.join(sandbox, 'maps'));
-const srv = spawn('python3', ['server.py'], { cwd: root, stdio: 'ignore', env: { ...process.env, SHEETS_MAP_ROOT: sandbox, PORT: String(PORT) } });
-for (let i = 0; i < 40; i++) { try { await realFetch(ORIGIN + '/api/data'); break; } catch { await new Promise((r) => setTimeout(r, 150)); } }
-test.after(() => { srv.kill(); fs.rmSync(sandbox, { recursive: true, force: true }); });
-
-const impls = { browser: () => browserPlatform(memoryBackend()).storage, server: () => serverPlatform.storage };
+const { browserPlatform, memoryBackend } = await lib('platform/browser.js'), { emptyData } = await lib('schema.js');
+const impls = { browser: () => browserPlatform(memoryBackend()).storage };
 const withTitle = (t) => emptyData(t);
 let n = 0; const fresh = () => 'm' + ++n;
 
@@ -62,14 +52,7 @@ for (const [label, make] of Object.entries(impls)) {
     await assert.rejects(() => st.create(fresh(), { schemaVersion: 1 }));
   });
 }
-test('a Data file saved through one Platform loads unchanged through the other', async () => {
-  const b = browserPlatform(memoryBackend()).storage, s = serverPlatform.storage, name = fresh();
-  const d = withTitle('Shared'); d.departments.push({ id: 'd1', name: 'Ops', sort: 1 });
-  await b.create(name, d); const fromB = (await b.load(name)).data;
-  await s.create(name + 's', fromB); assert.deepEqual((await s.load(name + 's')).data, fromB);
-  await b.create(name + 'b', (await s.load(name + 's')).data); assert.deepEqual((await b.load(name + 'b')).data, fromB);
-});
-test('AI status never contains a key', async () => {
-  for (const p of [browserPlatform(memoryBackend()), serverPlatform]) { const s = JSON.stringify(await p.ai.status()); assert.ok(!/apiKey|sk-/i.test(s)); }
-  assert.equal((await browserPlatform(memoryBackend()).ai.status()).on, false);
+test('AI status never contains a key, and AI is off in the browser', async () => {
+  const p = browserPlatform(memoryBackend()), st = await p.ai.status();
+  assert.ok(!/apiKey|sk-/i.test(JSON.stringify(st))); assert.equal(st.on, false);
 });

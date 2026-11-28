@@ -3,9 +3,7 @@ import { aiStatus, aiTest, aiNotice } from '../lib/ai.js';
 import { platform } from '../lib/platform/index.js';
 import { btn, quiet } from './modals/Modal.jsx';
 
-const EXAMPLE = '{\n  "provider": "claude",\n  "apiKey": "paste your key here"\n}';
-
-/* The AI settings: is it on, which provider, and a Test connection button. The key itself is never shown (it lives in data/.ai.json). */
+/* The AI settings: is it on, which provider, and a Test connection button. The key itself is never shown (it lives in the keychain). */
 export default function AiPanel({ onClose }) {
   const [st, setSt] = useState(null), [busy, setBusy] = useState(false), [result, setResult] = useState(null);
   const native = !!platform().ai.canConfigure, [form, setForm] = useState({ provider: 'claude', key: '', model: '' }), [hasKey, setHasKey] = useState(false), [msg, setMsg] = useState(null);
@@ -29,7 +27,7 @@ export default function AiPanel({ onClose }) {
           </form>
         )}
         {st?.on && (<>
-          <p className="text-sm" aria-label="AI status"><b>On.</b> Provider: <b>{st.label}</b>. {native ? 'The key is in the keychain and is never shown here again.' : <>The key is read from <code>data/.ai.json</code> on this computer and is never sent to the page.</>}</p>
+          <p className="text-sm" aria-label="AI status"><b>On.</b> Provider: <b>{st.label}</b>. The key is in the keychain and is never shown here again.</p>
           <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-slate-700" aria-label="AI notice">{aiNotice(st.label)}</p>
           <div className="mt-3 flex items-center gap-3"><button type="button" className={quiet} onClick={test} disabled={busy}>{busy ? 'Testing…' : 'Test connection'}</button>
             {result?.ok && <span role="status" className="text-sm text-green-700">Works: {result.label} answered.</span>}
@@ -37,11 +35,6 @@ export default function AiPanel({ onClose }) {
         </>)}
         {native && st && !st.on && <p className="text-sm" aria-label="AI status"><b>Off.</b> {st.problem}</p>}
         {st?.unavailable && <p className="text-sm" aria-label="AI status"><b>Off.</b> {st.problem}</p>}
-        {st && !st.on && !st.unavailable && !native && (<>
-          <p className="text-sm" aria-label="AI status"><b>Off.</b> {st.problem}</p>
-          <p className="mt-3 text-sm text-slate-600">Create <code>data/.ai.json</code> next to your Data files (it is gitignored and never shown in the page). Use <code>"claude"</code> or <code>"deepseek"</code> as the provider, then restart or reopen this panel:</p>
-          <pre className="mt-2 rounded-lg bg-slate-100 p-3 text-xs">{EXAMPLE}</pre>
-        </>)}
         <div className="mt-4 flex justify-end"><button type="button" className={`${btn} border-slate-300 bg-white`} onClick={onClose}>Close</button></div>
       </div>
     </div>

@@ -2,22 +2,18 @@
 
 AI features (Generate flow, Ask AI) call a provider you choose: **Claude** or **DeepSeek**. Nothing is on by default.
 
-1. Create `data/.ai.json` (the `data/` folder is gitignored, and files starting with a dot are never served to the page or listed as maps):
+AI works in the **macOS app** only. The web version has no AI (it would need a server to hold the key).
 
-```json
-{
-  "provider": "claude",
-  "apiKey": "paste your key here"
-}
-```
+1. Open the gear menu beside the map title, then **AI settings…**.
+2. Choose **Claude** or **DeepSeek**, paste your API key, optionally a model (defaults: `claude-sonnet-5-5`, `deepseek-flash`), and press **Save**. The key goes into the macOS keychain and is never shown again.
+3. Press **Test connection**. **Remove key** deletes it from the keychain.
 
-2. Use `"deepseek"` as the provider to call DeepSeek instead. Optional fields: `"model"` (defaults: `claude-sonnet-5-5`, `deepseek-flash`) and `"baseUrl"` (only for a proxy or a test stub).
-3. Open **Business flows**, press **AI**, then **Test connection**.
+If you used the old setup, a `.ai.json` file in your Map folder is moved into the keychain and deleted the first time the app starts, and you are told.
 
 ```mermaid
 flowchart LR
-  P[Page] -- "on/off, provider name" --> S[server.py]
-  S -- "reads key" --> C[data/.ai.json]
+  P[Page] -- "on/off, provider name" --> S[Native core]
+  S -- "reads key" --> C[macOS keychain]
   S -- "brief + descriptions only" --> A[Claude or DeepSeek]
 ```
 
@@ -45,4 +41,4 @@ The brief and the draft are each limited to 8000 characters, so one request has 
 
 ## For developers
 
-Tests never call a real provider: `scripts/lib/ai_stub.py` fakes both APIs. Run `python3 scripts/test_ai.py`, `node --test scripts/test-ai-flow-core.mjs`, `node scripts/e2e-ai-setup.mjs` and `node scripts/e2e-ai-generate.mjs` and `node scripts/e2e-ai-edit.mjs`. DeepSeek's model name and base URL were checked against its docs (api-docs.deepseek.com) on 2026-11-24; thinking mode is turned off for these calls and has not been tried against the live service.
+Tests never call a real provider: a fake provider stands in for both APIs. Run `cargo test --manifest-path src-tauri/Cargo.toml`, `node --test scripts/test-ai-flow-core.mjs`, `node scripts/e2e-ai-setup.mjs` and `node scripts/e2e-ai-generate.mjs` and `node scripts/e2e-ai-edit.mjs`. DeepSeek's model name and base URL were checked against its docs (api-docs.deepseek.com) on 2026-11-24; thinking mode is turned off for these calls and has not been tried against the live service.

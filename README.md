@@ -1,47 +1,52 @@
 # Sheets Ecosystem Map
 
-A map of departments, Google Sheets, connected apps and the links between them. The map is drawn from a plain Markdown file.
+A map of departments, Google Sheets, connected apps, the links between them, the tickets that change them and the business flows that use them.
 
 ![Sheets Ecosystem Map demo](docs/screenshot.png)
 
-## Quick start with your existing (legacy) files
+It runs as a **macOS app** and as a **website** (the same React app). There is no server to start and no Python. Each map is one JSON *Data file*; see `GLOSSARY.md` for the words used here and `docs/adr/0004-tauri-shell-replaces-local-server.md` for why.
 
-Your old `maps/*.md`, `*.flows.md` and `*.tickets.json` work as they are. Two commands, from this folder:
+## Run the web version locally
 
-    ./start.command                          # builds the app if needed, serves it on http://localhost:8000/
-    node scripts/import-legacy.mjs --all     # optional: import every old map into data/ (add --dry-run to only check)
+    npm --prefix app install
+    npm --prefix app run build
+    npm --prefix app run preview
 
-Without the second command, opening a map that has only old files shows an **Import** button that does the same and checks nothing is lost. Your old files are only read, never changed; the old page stays at http://localhost:8000/legacy/. Needs Node (first run builds `app/`) and Python 3.
+Open the address it prints. Maps are kept **in this browser** (IndexedDB), so they are gone if you clear site data: use **Download data file** (gear menu) to keep a copy and **Open a Data file** to bring one back. AI is off on the web.
 
-## Run locally
+For development: `npm --prefix app run dev` (port 5174).
 
-Double-click `start.command` (macOS), or in a terminal in this folder:
+## Build and install the macOS app
 
-    python3 server.py
+You need Rust (`brew install rust`) and Node.
 
-Then open:
+    npm install
+    npm run app            # builds src-tauri/target/release/bundle/macos/Sheets Map.app
 
-- http://localhost:8000/ for your map (`maps/work.md`)
-- http://localhost:8000/?map=demo.md for the example data (`maps/demo.md`)
-- Add `#flows` or `#tickets` to the address (for example http://localhost:8000/?map=demo.md#flows) to open that tab directly.
+Drag **Sheets Map.app** to Applications. The app is not signed, so the first time use right-click, then Open. `npm run app:dev` runs it with live reload.
 
-`maps/work.md` is private and not tracked by git. Create your own copy (for example from `maps/demo.md`) and edit it. Without it the page shows the built-in demo.
+### Choose a Map folder
 
-Opening `index.html` directly also works, but it can only show the built-in demo. Browsers block reading `maps/*.md` from a file path.
+On first launch the app asks for a **Map folder**: the folder where your Data files live. To carry on from an earlier version, choose your existing `data/` folder: your maps and their Snapshots show up unchanged. The gear menu has **Map folder…** to see and change it. The app opens the last map you used.
 
-## Edit
+Every save first takes a **Snapshot** (newest 20 kept, **Snapshots…** in the gear menu lists and restores them), and a save is refused if the file changed on disk since you opened it (you then choose Reload or Overwrite).
 
-1. Edit `maps/work.md` in any text editor, then refresh the page. Or tap Edit in the page.
-   - **Form** (default): click a sheet, app, section or department name on the map and change it in the side panel. A sheet shows name, owner and criticality, then "Connected to"; link, note and move are under "More". The "+ Sheet", "+ Section", "+ Department" and "+ App" buttons on the map add things, and the new item's name is selected so you can type straight away. Press Enter in a sheet's Name to add the next one below it. Renaming a sheet updates its links and tickets.
-   - **Connected to**: pick a sheet or app from the search box, choose Sends to or Receives from, optionally tap how it is linked (IMPORTRANGE, manual copy, ...), then Add link. Existing links can be re-worded or removed, and a name opens that card.
-   - **Undo / Redo** (buttons or Cmd/Ctrl+Z, Shift+Z) cover form changes. Typing in the Markdown box starts a fresh history.
-   - **Markdown text**: the same file as plain text. Both views stay in sync.
-   - Comments (`<!-- -->`) and unreadable lines are not kept by the form; it asks before the first change if your file has any.
-2. New map: press "+ New map" in the header, enter a title and it creates `maps/<title>.md` (never over an existing file) with one department, one section and one example sheet, and opens it in the form. The drop-down next to it switches between the maps in `maps/`. Both need `server.py`.
-3. In the page, press Save (or Cmd/Ctrl+S in the editor). It writes straight to `maps/work.md` and keeps the previous version as `maps/work.md.bak`. This needs `server.py`, which `start.command` runs.
-4. Download .md is still there if you want a separate copy.
+### AI settings
 
-## Markdown format
+Gear menu, **AI settings…**: choose Claude or DeepSeek, paste your key, optionally a model, **Save**, then **Test connection**. The key is stored in the macOS keychain and never shown again; **Remove key** deletes it. If a `.ai.json` file exists in your Map folder (the old way), it is moved into the keychain and deleted the first time the app starts. The app only ever calls the chosen provider's own address. See `docs/AI.md`.
+
+## Bring in an old map
+
+**Import legacy map…** (left rail) takes the old files of one map: `name.md`, and optionally `name.flows.md` and `name.tickets.json`. The import checks that nothing is lost before it saves a new Data file. The old files are only read. The formats are described below.
+
+## Tests
+
+    npm run verify    # node tests, the records check, and the Rust tests (cargo test)
+    npm run e2e       # builds the app, then drives it in Chrome against a throwaway sandbox
+
+## Old file formats (for the legacy import)
+
+### Markdown format
 
     # Map title
 
@@ -67,7 +72,7 @@ Opening `index.html` directly also works, but it can only show the built-in demo
 - An indented line under a section or an item is its note. Tap the card on the map to open a note card with the note, the owner, the sheet link and what it sends to or receives from. Cards with a note show a small "i".
 - Names in Links must match a sheet or app name exactly (capitals ignored). A mismatch shows a warning under the map.
 
-## Tickets
+### Tickets
 
 The Tickets tab shows tickets and projects as a Kanban board (To do, In progress, Blocked, Done) or as a table. Switch with Board / Table; the choice is remembered. Each ticket can be linked to a sheet, a connected app or a whole department, and is drawn as a chip in the map's colours (green sheet, purple app, yellow department).
 
@@ -96,29 +101,13 @@ The Tickets tab shows tickets and projects as a Kanban board (To do, In progress
 
 ## Files
 
-- `index.html`: the page markup and the built-in demo map. No build step, no dependencies. Fonts load from Google Fonts when online and fall back to system fonts.
-- `css/`: styles. `theme.css` (colours, light and dark), `base.css` (reset, buttons, form controls), `map.css` (map, cards, wires, detail panel), `editor.css` (Markdown editor panel), `tickets.css` (Tickets tab), `flows.css` (Flows tab).
-- `js/`: the app, as plain scripts (not ES modules) so `index.html` still opens from a file path. Each file adds what it shares to the `App` object from `core.js`, and `index.html` loads them in this order:
-  - `core.js`: the `App` namespace and the shared state (`App.S`).
-  - `parser.js`: Markdown to map model.
-  - `flows-parser.js`: Markdown to flows, and back again for the form editor.
-  - `tickets-data.js`: ticket constants, IDs, totals, loading and saving the tickets file.
-  - `tickets-board.js`: summary strip, Kanban board, table, filters.
-  - `map.js`: map drawing, wires, selection, detail panel.
-  - `tickets-form.js`: ticket drawer form, time log, "Add a ticket" row.
-  - `flows-view.js`: Flows tab: swimlane drawing, drag and drop, form editor, loading and saving the flows file.
-  - `editor.js`: Markdown editor panel and saving `maps/<map>.md`.
-  - `map-switch.js`: map drop-down and "+ New map" in the header.
-  - `main.js`: tab switching and startup (keep last).
-- `maps/demo.md`: example data.
-- `maps/work.md`: your map. Start here.
-- `maps/demo.tickets.json`: example tickets. `maps/work.tickets.json` holds your own.
-- `maps/demo.flows.md`: example flows. `maps/work.flows.md` holds your own (not tracked by git).
-- `server.py`: the local server. It serves the folder and accepts saves to `maps/*.md` and `maps/*.json` only, from this page only, on localhost only.
-- `start.command`: builds the React app if needed, restarts `server.py` (one port, 8000) and opens the browser on macOS. The new app is at `/`, the old page at `/legacy/`.
-test commitlint
+- `app/`: the React app (Vite, Tailwind, React Flow). `app/src/lib/platform/` is the one place that knows where maps are kept: `browser.js` (the web), `native.js` (the macOS app, calling the Rust core).
+- `src-tauri/`: the macOS shell. `store.rs` (Map folder, Snapshots, atomic saves), `ai.rs` (keychain, provider allow-list).
+- `maps/demo.*`: example data in the old file formats (used by the import and the tests). `data/demo.json`: the same example as a Data file.
+- `scripts/`: tests. `scripts/lib/test-server.mjs` and `test-platform.js` stand in for the native core during browser end-to-end runs only.
+- `docs/`: design notes, plans and decisions (`docs/adr/`).
 
-## Flows
+### Flows
 
 The Flows tab draws business flows as swimlanes: one lane per team, one box per step, and arrows for the hand-offs between teams. The text lives in `maps/<map>.flows.md` (for `work.md` that is `maps/work.flows.md`, not tracked by git; `maps/demo.flows.md` is the example). Click a step to edit it in a form (team, text, day, sheet, ticket, what it waits for), or use Add step, New flow and the move/delete buttons; Save writes the file. Drag a step to another lane or to another place in the order. With the editor open, each lane has buttons to rename it (or double-click its name), move it up or down, and remove it when empty; Add lane creates one. A lane named like a department on the map shows a Department tag. Edit as text is there too, but the form rewrites the text, so comments you add by hand are not kept.
 

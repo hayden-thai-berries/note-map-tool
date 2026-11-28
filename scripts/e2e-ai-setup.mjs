@@ -16,32 +16,27 @@ const open = async () => { await H.click('AI'); await until(`!!${dlg} && !${dlg}
 const close = async () => { await H.dlg('Close'); await until(`!${dlg}`, 'panel closed'); };
 try {
   await H.goto(`${H.url}/?map=demo#flows`); await until(`document.querySelectorAll('.react-flow__node-step').length >= 4`, 'flow drawn');
+  const form = `${dlg}.querySelector('[aria-label="AI settings"]')`;
+  const withBase = () => fs.writeFileSync(cfg, JSON.stringify({ ...JSON.parse(fs.readFileSync(cfg, 'utf8')), baseUrl: BASE })); // the fake provider's address (the real app only ever calls the two fixed ones)
 
   await open();
-  r.check('with no config the panel says AI is off and shows how to set it up', await js(`${dlg}.textContent.includes('Off.') && ${dlg}.textContent.includes('data/.ai.json') && ${dlg}.textContent.includes('"provider"')`));
+  r.check('with no key the panel says AI is off and shows the settings form', await js(`${dlg}.textContent.includes('Off.') && !!${form}`));
   r.check('there is no Test connection button while AI is off', await js(`![...${dlg}.querySelectorAll('button')].some((b) => b.textContent.includes('Test connection'))`));
-  await close();
-
-  fs.writeFileSync(cfg, JSON.stringify({ provider: 'claude', apiKey: KEY, baseUrl: BASE }));
-  await open();
-  r.check('with a config the panel says AI is on and names the provider', await js(`${dlg}.textContent.includes('On.') && ${dlg}.textContent.includes('Claude')`));
+  await H.type('API key', KEY); await H.choose('Provider', 'Claude'); await js(`${form}.requestSubmit(), true`);
+  await until(`${dlg}.textContent.includes('On.')`, 'AI on after Save'); withBase();
+  r.check('after Save the panel says AI is on and names the provider', await js(`${dlg}.textContent.includes('On.') && ${dlg}.textContent.includes('Claude')`));
+  r.check('the key field is emptied after saving and the key is nowhere in the page', await js(`${form}.querySelector('[aria-label="API key"]').value === ''`) && !(await js(`document.documentElement.outerHTML`)).includes(KEY));
   r.check('the privacy notice names the provider and says what is never sent', await js(`(() => { const t = document.querySelector('[aria-label="AI notice"]').textContent; return t.includes("Claude's servers") && t.includes('emails') && t.includes('tickets'); })()`));
   await H.shot('ai-panel');
   await H.dlg('Test connection'); await until(`${dlg}.textContent.includes('Works')`, 'test passed');
   r.check('Test connection reaches the provider with the key and says it works', seen.length === 1 && seen[0].url === '/v1/messages' && seen[0].key === KEY);
-  r.check('the key is nowhere in the page', !(await js(`document.documentElement.outerHTML`)).includes(KEY));
-  r.check('the page cannot read the config file', await js(`fetch('/data/.ai.json').then((x) => x.status)`) === 404);
-  r.check('the page cannot see the file in the list of maps', !(await js(`fetch('/api/data').then((x) => x.text())`)).includes('.ai.json'));
   await close();
 
-  fs.writeFileSync(cfg, JSON.stringify({ provider: 'claude', apiKey: 'wrong-key', baseUrl: BASE }));
-  await open(); await H.dlg('Test connection'); await until(`!!${dlg}.querySelector('[role=alert]')`, 'error shown');
+  await open(); await H.type('API key', 'wrong-key'); await js(`${form}.requestSubmit(), true`); await until(`${dlg}.textContent.includes('Saved.')`, 'saved'); withBase();
+  await H.dlg('Test connection'); await until(`!!${dlg}.querySelector('[role=alert]')`, 'error shown');
   r.check('a wrong key is explained in plain words, without echoing it', await js(`(() => { const t = ${dlg}.querySelector('[role=alert]').textContent; return t.includes('refused') && !t.includes('wrong-key'); })()`));
-  await close();
-
-  fs.writeFileSync(cfg, JSON.stringify({ provider: 'gpt', apiKey: KEY }));
-  await open();
-  r.check('a config naming an unknown provider is off, and says what to fix', await js(`${dlg}.textContent.includes('Off.') && ${dlg}.textContent.includes('"provider" must be')`));
+  await js(`window.confirm = () => true, true`); await H.dlg('Remove key'); await until(`${dlg}.textContent.includes('Off.')`, 'off after remove');
+  r.check('Remove key turns AI off and deletes the stored key', await js(`${dlg}.textContent.includes('Off.')`) && !fs.existsSync(cfg));
   await H.key('Escape'); await js(`${dlg}.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), true`); await until(`!${dlg}`, 'Escape closes');
   r.check('Escape closes the panel and the flow is untouched', (await js(`document.querySelectorAll('.react-flow__node-step').length`)) >= 4 && !(await H.status()).includes('Unsaved'));
   r.check('no JavaScript errors in the page', H.errors.length === 0, H.errors[0] || '');
