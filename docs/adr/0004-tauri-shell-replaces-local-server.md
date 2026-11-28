@@ -22,3 +22,7 @@ All storage goes through one whole-map seam (`listMaps`, `load` → data + Base 
 - AI prompt-building and answer checks live in JavaScript, shared by every platform. Rust only adds the key and sends the request to an allow-listed provider. AI is off on the web (see ADR 0003).
 - The web build uses no host-specific features, so any static host (Vercel, Cloudflare Pages, self-hosted) can serve it.
 - A future database or server (Supabase, self-hosted Postgres, Cloudflare D1 + a Worker) plugs in as one more storage adapter: one row per map holding the document and its hash. AI may then move behind that server, which would turn it on for the web. Offline use would make the Map folder a local cache that is sent up on reconnect, and the Base hash keeps refusing stale saves. If everything goes online, Tauri may become optional, and dropping it then is cheap.
+
+## Update: database chosen (see ADR 0005)
+
+The database is Supabase Postgres with a relational schema, not one row per map. The Map folder and browser storage become the local copy, and AI moved behind a Supabase Edge Function for every platform.

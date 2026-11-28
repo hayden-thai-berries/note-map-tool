@@ -20,3 +20,7 @@ The page never talks to an AI provider. `server.py` reads the provider and key f
 ## Update: native apps (see ADR 0004)
 
 `server.py` is replaced by Tauri's Rust core. The key now lives in the OS keychain (macOS, Windows, iPadOS) instead of `data/.ai.json`, which is imported once and then deleted. Rust adds the key and sends the request to the configured provider only; the page still never sees the key. Building the prompt and checking the answer moved to JavaScript. The web build has no AI until a server-side function (for example on a future database host) holds the key.
+
+## Update: cloud key behind a Supabase Edge Function (see ADR 0005)
+
+Every platform, the Mac included, calls AI through one Supabase Edge Function, `ai`. The keychain is no longer used for AI and its code is removed; signed out means AI is off everywhere. Keys are set and changed in AI settings: the page sends a key once to the `ai-settings` function, which stores it encrypted in Supabase Vault, one key per provider (Claude or DeepSeek), write-only, shown only by its last 4 characters. The active provider and model live in the `ai_settings` table. `ai` accepts only the owner's two-factor session, allows only listed models with a token cap, adds the key and returns only the answer. It never reads the map tables; it forwards only what the page sends (brief, draft, descriptions, the current flow, Card names). One `ai-providers.json` holds base URLs, header style and allowed models. Keep the provider balance small (DeepSeek is prepaid).

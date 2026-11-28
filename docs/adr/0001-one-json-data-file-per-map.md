@@ -16,3 +16,7 @@ Each map is stored as one structured JSON Data file holding all its Entries (she
 - A one-time, re-runnable import reads the old files and never modifies them. `npm run verify` proves the import, exported back to the old formats, matches every old file.
 - An Export as legacy files stays available, so leaving the new app is always possible.
 - Every Data file carries a `schemaVersion`; upgrading the format is an explicit step that takes a Snapshot first.
+
+## Update: online storage (see ADR 0005)
+
+Online, maps are stored as a relational Postgres schema on Supabase. The Data file stays the format of the local copy, Open / Download, Export and Snapshots, and `load` / `save` still hand the app one whole map.
