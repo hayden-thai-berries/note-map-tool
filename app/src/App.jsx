@@ -15,6 +15,7 @@ import ImportPanel from './views/ImportPanel.jsx';
 import { ModalProvider } from './components/modals/ModalHost.jsx';
 import NewMap from './components/NewMap.jsx';
 import MapMenu from './components/MapMenu.jsx';
+import { OpenDataFile, ImportLegacyFiles } from './components/FileImport.jsx';
 
 const hashWs = () => location.hash.replace('#', '') || 'overview';
 
@@ -25,8 +26,17 @@ function Message({ title, children }) {
 export default function App() {
   const r = useRecords();
   const [names, setNames] = useState(null), [file, setFile] = useState(null), [state, setState] = useState({ status: 'loading' });
-  const [ws, setWsState] = useState(hashWs), [sel, setSel] = useState(null), [fIdx, setFIdx] = useState(0), [creating, setCreating] = useState(false);
+  const [ws, setWsState] = useState(hashWs), [sel, setSel] = useState(null), [fIdx, setFIdx] = useState(0), [creating, setCreating] = useState(false), [dialog, setDialog] = useState(null), [noteOpen, setNoteOpen] = useState(() => { try { return localStorage.getItem('browser-note-dismissed') !== '1'; } catch { return true; } });
   const created = (n) => { setCreating(false); setNames((l) => [...(l || []).filter((x) => x.name !== n), { name: n, hasData: true }].sort((a, b) => a.name.localeCompare(b.name))); setFile(n); setState({ status: 'ready' }); };
+  const browser = platform().name === 'browser';
+  const dismissNote = () => { setNoteOpen(false); try { localStorage.setItem('browser-note-dismissed', '1'); } catch { /* fine */ } };
+  const imported = (n) => { setDialog(null); created(n); };
+  const dialogs = <>
+    {dialog === 'open' && <OpenDataFile onDone={imported} onClose={() => setDialog(null)} />}
+    {dialog === 'legacy' && <ImportLegacyFiles taken={(names || []).map((x) => x.name)} onDone={imported} onClose={() => setDialog(null)} />}
+  </>;
+  const fileLinks = <div className="mb-3 flex flex-wrap gap-x-3 px-1 text-xs text-slate-500"><button type="button" className="hover:text-blue-600" onClick={() => setDialog('open')}>Open a Data file…</button><button type="button" className="hover:text-blue-600" onClick={() => setDialog('legacy')}>Import legacy map…</button></div>;
+  const note = browser && noteOpen && <div role="note" className="flex items-start justify-between gap-3 bg-amber-50 px-4 py-1.5 text-xs text-slate-700">Maps in the web version are kept in this browser only. Clearing site data removes them, so Download a copy now and then.<button type="button" aria-label="Dismiss" className="text-slate-500 hover:text-slate-800" onClick={dismissNote}>×</button></div>;
   const setWs = (k) => { setWsState(k); history.replaceState(null, '', '#' + k); };
   const pickMap = (n) => { if (!isDirty() || window.confirm('You have unsaved changes in this map. Discard them?')) setFile(n); };
 
@@ -52,13 +62,13 @@ export default function App() {
   /* the import panel finished: the data file now exists */
   useEffect(() => { if (state.status === 'needs-import' && r.name === file && r.data) { setState({ status: 'ready' }); setNames((l) => l.map((x) => (x.name === file ? { ...x, hasData: true } : x))); } }, [r.name, r.data, state.status, file]);
 
-  if (state.status === 'error') return <Message title="Cannot load your records">{state.message}. Start the app with <code>./start.command</code> so <code>server.py</code> is running. Nothing has been changed.</Message>;
-  if (state.status === 'empty') return <div className="grid h-full place-items-center p-8"><div className="w-80"><h1 className="mb-1 text-lg font-semibold">Start your first map</h1><p className="mb-3 text-sm text-slate-600">A map is the sheets your organisation uses, who owns them, and how data flows between them.</p><NewMap onCreated={created} /></div></div>;
+  if (state.status === 'error') return <Message title="Cannot load your records">{state.message}. Nothing has been changed.</Message>;
+  if (state.status === 'empty') return <div className="grid h-full place-items-center p-8"><div className="w-80"><h1 className="mb-1 text-lg font-semibold">Start your first map</h1><p className="mb-3 text-sm text-slate-600">A map is the sheets your organisation uses, who owns them, and how data flows between them.</p><NewMap onCreated={created} /><p className="mt-3 text-center text-xs text-slate-500">or</p><div className="mt-1 flex justify-center gap-3 text-sm"><button type="button" className="text-blue-600 hover:underline" onClick={() => setDialog('open')}>Open a Data file</button><button type="button" className="text-blue-600 hover:underline" onClick={() => setDialog('legacy')}>Import legacy map</button></div>{browser && noteOpen && <div className="mt-4">{note}</div>}</div>{dialogs}</div>;
   if (!names || !file || state.status === 'loading') return <Message title="Loading…" />;
 
   const picker = names.length > 1 && <select aria-label="Map" value={file} onChange={(e) => pickMap(e.target.value)} className="mb-3 rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm">{names.map((m) => <option key={m.name} value={m.name}>{m.name}{m.hasData ? '' : ' (not imported)'}</option>)}</select>;
   const newMap = creating ? <div className="mb-3"><NewMap taken={names.map((x) => x.name)} onCreated={created} onCancel={() => setCreating(false)} /></div> : <button type="button" className="mb-3 rounded-lg border border-dashed border-slate-300 px-2 py-1 text-left text-sm text-slate-600 hover:border-blue-500" onClick={() => setCreating(true)}>＋ New map</button>;
-  if (state.status === 'needs-import') return <div className="flex h-full"><nav className="w-60 shrink-0 border-r border-slate-200 bg-white p-3"><div className="mb-2 px-2 font-semibold">Sheets map</div>{picker}{newMap}</nav><main className="flex-1 overflow-auto"><ImportPanel name={file} /></main></div>;
+  if (state.status === 'needs-import') return <div className="flex h-full"><nav className="w-60 shrink-0 border-r border-slate-200 bg-white p-3"><div className="mb-2 px-2 font-semibold">Sheets map</div>{picker}{newMap}{fileLinks}</nav><main className="flex-1 overflow-auto"><ImportPanel name={file} /></main></div>;
 
   const open = tickets.filter((t) => t.status !== 'done'), blocked = open.filter((t) => t.status === 'blocked').length;
   const groups = [
@@ -76,6 +86,7 @@ export default function App() {
         <div className="mb-1 flex items-center justify-between gap-2 px-2"><div className="min-w-0 truncate text-base font-semibold tracking-tight">{model.title}</div><MapMenu /></div>
         {picker}
         {newMap}
+        {fileLinks}
         {groups.map(([g, items]) => (
           <div key={g} className="mb-3"><div className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{g}</div>
             {items.map(([k, label, hint]) => (
@@ -88,6 +99,7 @@ export default function App() {
         {sel && <div className="mt-auto rounded-lg bg-slate-50 p-2 text-xs text-slate-500">Selected<div className="font-semibold text-slate-800">{allNodes().find((n) => n.key === sel)?.name}</div><button className="mt-1 text-blue-600" onClick={() => setSel(null)}>Clear</button></div>}
       </nav>
       <div className="flex min-w-0 flex-1 flex-col">
+        {note}
         <Toolbar />
         <main className="min-h-0 flex-1">
           {(ws === 'overview' || ws === 'structure') && <Overview key={file} setSel={setSel} />}
@@ -101,6 +113,7 @@ export default function App() {
         </main>
       </div>
     </div>
+    {dialogs}
     </ModalProvider>
   );
 }

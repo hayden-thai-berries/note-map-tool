@@ -42,7 +42,7 @@ export function browserPlatform(backend = idbBackend()) {
     if (cur) {
       const keys = await snapKeys(name);
       let id = stamp();
-      while (keys.includes(`${name}/${id}`)) id = id.slice(0, -1) + String((+id.slice(-1) + 1) % 10);
+      while (keys.includes(`${name}/${id}`)) id = id.slice(0, -6) + String(+id.slice(-6) + 1).padStart(6, '0'); // same millisecond: count up, never overwrite
       await backend.put('history', `${name}/${id}`, cur.text);
       for (const old of keys.concat(`${name}/${id}`).sort().slice(0, -KEEP_SNAPSHOTS)) await backend.del('history', old);
     }
@@ -60,9 +60,9 @@ export function browserPlatform(backend = idbBackend()) {
     async readSnapshot(name, id) { bad(name); const t = await backend.get('history', `${name}/${id}`); return t ? JSON.parse(t) : null; },
   };
   storage.restore = (name, id, baseHash) => restore(storage, name, id, baseHash);
-  const off = 'AI is not available in the browser version. Use the Mac app.';
+  const off = 'AI is not available in the web version. It works in the Mac app, where the key is kept in the keychain.';
   const ai = {
-    status: async () => ({ on: false, provider: null, label: null, problem: off }),
+    status: async () => ({ on: false, provider: null, label: null, unavailable: true, problem: off }),
     test: async () => ({ ok: false, error: off }),
     generate: async () => ({ ok: false, error: off }),
   };

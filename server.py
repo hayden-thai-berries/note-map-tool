@@ -30,6 +30,7 @@ KEEP_HISTORY = 20
 SAVE_PATH = re.compile(r"^/(maps|data)/([\w.-]+\.(?:md|json))$")
 DATA_LISTS = ("departments", "sheets", "links", "flows", "removed")
 MAX_BYTES = 1_000_000
+SNAP_PATH = re.compile(r"^/api/snapshots/([\w-][\w.-]*)(?:/([\w.-]+))?$")
 
 
 def file_hash(path):
@@ -93,12 +94,34 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.send_error(404, "Not found")
         if api == "/api/ai/status":
             return self.send_json(200, ai.status(ROOT))
+        m = SNAP_PATH.match(api)
+        if m:
+            return self.send_snapshot(m.group(1), m.group(2))
         if api not in ("/api/maps", "/api/data"):
             return super().do_GET()
         folder = os.path.join(ROOT, "maps" if api == "/api/maps" else "data")
         want = (lambda n: n.endswith(".md") and not n.endswith(".flows.md")) if api == "/api/maps" else (lambda n: n.endswith(".json"))
         names = sorted(n for n in (os.listdir(folder) if os.path.isdir(folder) else []) if want(n) and not n.startswith(".") and re.match(r"^[\w.-]+$", n))
         body = json.dumps(names).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def send_snapshot(self, name, snap):
+        """GET /api/snapshots/<name>: the Snapshot ids of data/<name>.json, newest first; .../<id>: that Snapshot's text."""
+        folder = os.path.join(ROOT, "data", ".history", name + ".json")
+        if ".." in name or (snap and (".." in snap or snap.startswith("."))):
+            return self.send_error(404, "Not found")
+        if not snap:
+            ids = sorted(os.listdir(folder), reverse=True) if os.path.isdir(folder) else []
+            return self.send_json(200, [i for i in ids if i.endswith(".json") and not i.startswith(".")])
+        path = os.path.join(folder, snap)
+        if not os.path.isfile(path):
+            return self.send_error(404, "Not found")
+        with open(path, "rb") as f:
+            body = f.read()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))

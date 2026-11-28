@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRecords } from '../lib/records.js';
 import { validate } from '../lib/schema.js';
 import { countIdMismatches } from '../lib/ops.js';
+import { dataFileText } from '../lib/records.js';
 import { useModals } from './modals/ModalHost.jsx';
 
 /* The gear beside the map title: Check map… and AI settings…. A count shows when the open map has problems to look at. */
 export default function MapMenu() {
-  const { data } = useRecords(), { open } = useModals(), [shown, setShown] = useState(false), box = useRef(null);
+  const { data, name } = useRecords(), { open } = useModals(), [shown, setShown] = useState(false), box = useRef(null);
   const n = useMemo(() => (data ? countIdMismatches(data) + validate(data).length : 0), [data]);
   useEffect(() => {
     if (!shown) return;
@@ -15,6 +16,11 @@ export default function MapMenu() {
     return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc); };
   }, [shown]);
   const go = (kind) => { setShown(false); open(kind); };
+  const download = async () => {
+    setShown(false);
+    const text = await dataFileText(name); if (text == null) return;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = `${name}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
   const item = 'flex w-full items-center justify-between gap-3 rounded-md px-2 py-1.5 text-left text-sm hover:bg-slate-100';
   return (
     <div ref={box} className="relative">
@@ -28,6 +34,8 @@ export default function MapMenu() {
       {shown && (
         <div role="menu" className="absolute right-0 top-8 z-30 w-48 rounded-lg border border-slate-200 bg-white p-1 shadow-lg">
           <button type="button" role="menuitem" className={item} onClick={() => go('check')}>Check map…{n > 0 && <span className="rounded-full bg-red-100 px-1.5 text-xs font-semibold text-red-700">{n}</span>}</button>
+          <button type="button" role="menuitem" className={item} onClick={() => go('snapshots')}>Snapshots…</button>
+          <button type="button" role="menuitem" className={item} onClick={download}>Download data file</button>
           <button type="button" role="menuitem" className={item} onClick={() => go('ai')}>AI settings…</button>
         </div>
       )}

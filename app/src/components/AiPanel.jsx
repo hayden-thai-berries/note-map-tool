@@ -21,7 +21,8 @@ export default function AiPanel({ onClose }) {
             {result?.ok && <span role="status" className="text-sm text-green-700">Works: {result.label} answered.</span>}
             {result && !result.ok && <span role="alert" className="text-sm text-red-700">{result.error}</span>}</div>
         </>)}
-        {st && !st.on && (<>
+        {st?.unavailable && <p className="text-sm" aria-label="AI status"><b>Off.</b> {st.problem}</p>}
+        {st && !st.on && !st.unavailable && (<>
           <p className="text-sm" aria-label="AI status"><b>Off.</b> {st.problem}</p>
           <p className="mt-3 text-sm text-slate-600">Create <code>data/.ai.json</code> next to your Data files (it is gitignored and never shown in the page). Use <code>"claude"</code> or <code>"deepseek"</code> as the provider, then restart or reopen this panel:</p>
           <pre className="mt-2 rounded-lg bg-slate-100 p-3 text-xs">{EXAMPLE}</pre>
