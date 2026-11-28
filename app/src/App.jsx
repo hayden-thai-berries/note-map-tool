@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { platform } from './lib/platform/index.js';
+import { useNarrow } from './lib/viewport.js';
 import { useRecords, openData, isDirty } from './lib/records.js';
 import { model, flows, tickets, allNodes } from './data.js';
 import Toolbar from './components/Toolbar.jsx';
@@ -26,7 +27,7 @@ function Message({ title, children }) {
 export default function App() {
   const r = useRecords();
   const [names, setNames] = useState(null), [file, setFile] = useState(null), [state, setState] = useState({ status: 'loading' });
-  const [ws, setWsState] = useState(hashWs), [sel, setSel] = useState(null), [fIdx, setFIdx] = useState(0), [creating, setCreating] = useState(false), [dialog, setDialog] = useState(null), [startupOpen, setStartupOpen] = useState(true), [noteOpen, setNoteOpen] = useState(() => { try { return localStorage.getItem('browser-note-dismissed') !== '1'; } catch { return true; } });
+  const [ws, setWsState] = useState(hashWs), [sel, setSel] = useState(null), [fIdx, setFIdx] = useState(0), [creating, setCreating] = useState(false), [dialog, setDialog] = useState(null), [startupOpen, setStartupOpen] = useState(true), narrow = useNarrow(), [railOpen, setRailOpen] = useState(false), [noteOpen, setNoteOpen] = useState(() => { try { return localStorage.getItem('browser-note-dismissed') !== '1'; } catch { return true; } });
   const created = (n) => { setCreating(false); setNames((l) => [...(l || []).filter((x) => x.name !== n), { name: n, hasData: true }].sort((a, b) => a.name.localeCompare(b.name))); setFile(n); setState({ status: 'ready' }); };
   const browser = platform().name === 'browser';
   const dismissNote = () => { setNoteOpen(false); try { localStorage.setItem('browser-note-dismissed', '1'); } catch { /* fine */ } };
@@ -38,7 +39,7 @@ export default function App() {
   const fileLinks = <div className="mb-3 flex flex-wrap gap-x-3 px-1 text-xs text-slate-500"><button type="button" className="hover:text-blue-600" onClick={() => setDialog('open')}>Open a Data file…</button><button type="button" className="hover:text-blue-600" onClick={() => setDialog('legacy')}>Import legacy map…</button></div>;
   const startup = platform().startupNotice;
   const note = startup && startupOpen ? <div role="note" className="flex items-start justify-between gap-3 bg-emerald-50 px-4 py-1.5 text-xs text-slate-700">{startup}<button type="button" aria-label="Dismiss" className="text-slate-500 hover:text-slate-800" onClick={() => setStartupOpen(false)}>×</button></div> : browser && noteOpen && <div role="note" className="flex items-start justify-between gap-3 bg-amber-50 px-4 py-1.5 text-xs text-slate-700">Maps in the web version are kept in this browser only. Clearing site data removes them, so Download a copy now and then.<button type="button" aria-label="Dismiss" className="text-slate-500 hover:text-slate-800" onClick={dismissNote}>×</button></div>;
-  const setWs = (k) => { setWsState(k); history.replaceState(null, '', '#' + k); };
+  const setWs = (k) => { setRailOpen(false); setWsState(k); history.replaceState(null, '', '#' + k); };
   const pickMap = (n) => { if (!isDirty() || window.confirm('You have unsaved changes in this map. Discard them?')) setFile(n); };
 
   /* every map that has a data file or old files */
@@ -86,8 +87,9 @@ export default function App() {
   const toDetail = () => setWs('detail');
   return (
     <ModalProvider>
-    <div className="flex h-full">
-      <nav className="flex w-60 shrink-0 flex-col border-r border-slate-200 bg-white p-3">
+    <div className="relative flex h-full">
+      {narrow && railOpen && <div className="fixed inset-0 z-30 bg-slate-900/30" role="presentation" onClick={() => setRailOpen(false)} />}
+      {(!narrow || railOpen) && <nav aria-label="Menu" className={`flex w-60 shrink-0 flex-col overflow-auto border-r border-slate-200 bg-white p-3 ${narrow ? 'absolute inset-y-0 left-0 z-40 shadow-xl' : ''}`}>
         <div className="mb-1 flex items-center justify-between gap-2 px-2"><div className="min-w-0 truncate text-base font-semibold tracking-tight">{model.title}</div><MapMenu /></div>
         {picker}
         {newMap}
@@ -102,9 +104,10 @@ export default function App() {
           </div>
         ))}
         {sel && <div className="mt-auto rounded-lg bg-slate-50 p-2 text-xs text-slate-500">Selected<div className="font-semibold text-slate-800">{allNodes().find((n) => n.key === sel)?.name}</div><button className="mt-1 text-blue-600" onClick={() => setSel(null)}>Clear</button></div>}
-      </nav>
+      </nav>}
       <div className="flex min-w-0 flex-1 flex-col">
         {note}
+        {narrow && <button type="button" aria-label="Menu" aria-expanded={railOpen} className="flex items-center gap-2 border-b border-slate-200 bg-white px-4 py-1 text-left text-sm font-semibold" onClick={() => setRailOpen(!railOpen)}>☰ <span className="truncate">{model.title}</span></button>}
         <Toolbar />
         <main className="min-h-0 flex-1">
           {(ws === 'overview' || ws === 'structure') && <Overview key={file} setSel={setSel} />}

@@ -185,7 +185,7 @@ export function FreeNode({ data, selected }) {
   const title = editing
     ? <AutoInput aria-label="Step text" className="nodrag nopan w-full min-w-0 rounded border border-blue-500 bg-white px-1 text-sm font-semibold" defaultValue={st.title} onFocus={(e) => e.target.select()} onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter') ui.commitTitle?.(idx, e.currentTarget.value); else if (e.key === 'Escape') ui.stopEdit?.(); }} onBlur={(e) => ui.commitTitle?.(idx, e.currentTarget.value)} />
     : <b className="break-words leading-tight">{st.title}</b>;
-  const dot = `z-10 !h-2.5 !w-2.5 !border-blue-600 !bg-white transition-opacity ${selected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`, ring = selected ? 'ring-2 ring-blue-600' : '';
+  const dot = `z-10 !h-2.5 !w-2.5 pointer-coarse:!h-[22px] pointer-coarse:!w-[22px] !border-blue-600 !bg-white transition-opacity ${selected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`, ring = selected ? 'ring-2 ring-blue-600' : '';
   const look = kind === 'start' || kind === 'end' || shape === 'pill' ? 'rounded-full border-2' : shape === 'rect' ? 'rounded-none border-2' : 'border-2';
   const fill = kind === 'start' ? ['startFill', 'startStroke'] : kind === 'end' ? ['endFill', 'endStroke'] : ['boxFill', 'boxStroke'];
   const boxStyle = { background: sk(fill[0]), borderColor: sk(fill[1]), color: sk('boxText'), borderWidth: sk('stroke'), fontFamily: sk('font'), ...(look === 'border-2' ? { borderRadius: sk('radius') } : {}) };

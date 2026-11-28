@@ -5,5 +5,8 @@ import App from './App.jsx';
 import { initPlatform } from './lib/platform/index.js';
 import { guardClose } from './lib/platform/native.js';
 import { isDirty } from './lib/records.js';
+import { trackViewport } from './lib/viewport.js';
+
+trackViewport();
 
 initPlatform().then((p) => { if (p.name === 'native') guardClose(() => isDirty()); }).then(() => createRoot(document.getElementById('root')).render(<App />));

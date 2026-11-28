@@ -20,7 +20,7 @@ export async function harness({ files = [], data = {}, web = false } = {}) {
   const ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise((r) => (ws.onopen = r));
   let id = 0; const wait = new Map(), errors = [];
   ws.onmessage = (m) => { const d = JSON.parse(m.data); wait.get(d.id)?.(d); if (d.method === 'Runtime.exceptionThrown') errors.push(JSON.stringify(d.params.exceptionDetails).slice(0, 240)); };
-  const send = (method, params = {}) => new Promise((res) => { const n = ++id; wait.set(n, res); ws.send(JSON.stringify({ id: n, method, params })); });
+  const send = (method, params = {}) => new Promise((res, rej) => { const n = ++id, t = setTimeout(() => rej(new Error('the browser did not answer ' + method + ' in 15 s')), 15000); wait.set(n, (d) => { clearTimeout(t); res(d); }); ws.send(JSON.stringify({ id: n, method, params })); });
   await send('Runtime.enable');
   await send('Page.enable');
   if (!web) await send('Page.addScriptToEvaluateOnNewDocument', { source: fs.readFileSync(path.join(root, 'scripts/lib/test-platform.js'), 'utf8') });
@@ -63,6 +63,26 @@ export async function harness({ files = [], data = {}, web = false } = {}) {
     emulate: (features) => send('Emulation.setEmulatedMedia', { features: Object.entries(features).map(([name, value]) => ({ name, value })) }),
     /* choose files in an <input type=file> found by aria-label */
     setFiles: async (aria, paths) => { const doc = await send('DOM.getDocument'); const n = await send('DOM.querySelector', { nodeId: doc.result.root.nodeId, selector: `[aria-label=${JSON.stringify(aria)}]` }); await send('DOM.setFileInputFiles', { nodeId: n.result.nodeId, files: paths }); },
+    /* act like a tablet: size, touch input, a coarse pointer and no hover (so the touch CSS applies) */
+    device: async (width, height) => {
+      await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true });
+      await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+      await send('Emulation.setEmulatedMedia', { features: [{ name: 'pointer', value: 'coarse' }, { name: 'hover', value: 'none' }, { name: 'any-pointer', value: 'coarse' }, { name: 'any-hover', value: 'none' }] });
+    },
+    /* real touch: points is [{ x, y }, ...] (one finger, or two for a pinch) */
+    touch: (type, points) => send('Input.dispatchTouchEvent', { type, touchPoints: points.map((p, i) => ({ x: p.x, y: p.y, id: i + 1 })) }),
+    tap: async (p) => { await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p.x, y: p.y, id: 1 }] }); await sleep(40); await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); },
+    swipe: async (a, b, steps = 14) => {
+      await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: a.x, y: a.y, id: 1 }] });
+      for (let i = 1; i <= steps; i++) { await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: a.x + (b.x - a.x) * i / steps, y: a.y + (b.y - a.y) * i / steps, id: 1 }] }); await sleep(16); }
+      await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    },
+    pinch: async (c, from, to, steps = 12) => {
+      const pts = (r) => [{ x: c.x - r, y: c.y, id: 1 }, { x: c.x + r, y: c.y, id: 2 }];
+      await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pts(from) });
+      for (let i = 1; i <= steps; i++) { await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pts(from + (to - from) * i / steps) }); await sleep(16); }
+      await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    },
     finish: () => { procs.forEach((p) => p.kill()); server.close(); },
   };
   return H;

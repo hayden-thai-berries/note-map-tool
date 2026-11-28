@@ -46,14 +46,33 @@ const OwnerInput = ({ d, t, quick, className = '' }) => (
 );
 function Chip({ d, t }) { const tg = targetOf(d, t); return tg ? <span className={`rounded px-1.5 text-xs ${CHIP[tg.kind === 'dept' || tg.kind === 'app' || tg.kind === 'orphan' ? tg.kind : 'sheet']}`}>{tg.name}</span> : <span />; }
 
+/* Touch and pen cannot use the browser's drag and drop, so the grip on each card drags with pointer events instead: the column under the finger
+ * lights up, and lifting the finger over it moves the card. A Status menu on every card is the tap alternative. */
+function useGripDrag(t, onMove) {
+  const [dragging, setDragging] = useState(false);
+  const columnAt = (x, y) => document.elementFromPoint(x, y)?.closest('section[data-status]');
+  const lit = (col) => document.querySelectorAll('section[data-status]').forEach((c) => c.toggleAttribute('data-drop', c === col));
+  return {
+    dragging,
+    props: {
+      onPointerDown: (e) => { if (e.pointerType === 'mouse') return; e.currentTarget.setPointerCapture(e.pointerId); setDragging(true); },
+      onPointerMove: (e) => { if (dragging) lit(columnAt(e.clientX, e.clientY)); },
+      onPointerUp: (e) => { if (!dragging) return; const col = columnAt(e.clientX, e.clientY); lit(null); setDragging(false); const k = col?.dataset.status; if (k && k !== t.status) onMove(t, k); },
+      onPointerCancel: () => { lit(null); setDragging(false); },
+    },
+  };
+}
+
 function Card({ d, t, quick, onMove, onOpen }) {
+  const grip = useGripDrag(t, onMove);
   const [editing, setEditing] = useState(false), [showKids, setShowKids] = useState(false), items = d.tickets.items, project = t.project && items.find((x) => x.id === t.project), ps = t.type === 'project' ? projectStats(items, t) : null, h = hoursOf(t);
   const open = (e) => { if (!e.target.closest('input,select,textarea,a,button:not([data-open])')) onOpen(t.id); };
   return (
     <article draggable={!editing} onDragStart={(e) => { e.dataTransfer.setData('text/plain', t.id); e.dataTransfer.effectAllowed = 'move'; }} onClick={open} data-ticket={t.id}
-      className={`cursor-grab rounded-lg border bg-white p-2.5 text-sm shadow-sm ${t.status === 'blocked' ? 'border-red-400' : 'border-slate-200'} ${t.status === 'done' ? 'opacity-70' : ''}`}>
+      className={`cursor-grab rounded-lg border bg-white p-2.5 text-sm shadow-sm ${grip.dragging ? 'scale-[1.02] shadow-lg ring-2 ring-blue-500' : ''} ${t.status === 'blocked' ? 'border-red-400' : 'border-slate-200'} ${t.status === 'done' ? 'opacity-70' : ''}`}>
       <div className="flex items-center justify-between text-xs text-slate-500">
-        <button type="button" data-open aria-label={`Open ${t.id}`} className="font-mono hover:text-blue-700" onClick={() => onOpen(t.id)}>{t.id}</button>
+        <span className="flex items-center gap-1"><span role="img" aria-label="Drag to move" data-grip className="grid h-6 w-6 shrink-0 cursor-grab touch-none select-none place-items-center rounded text-base leading-none text-slate-400 hover:bg-slate-100" {...grip.props}>⠿</span>
+        <button type="button" data-open aria-label={`Open ${t.id}`} className="font-mono hover:text-blue-700" onClick={() => onOpen(t.id)}>{t.id}</button></span>
         <span className="flex items-center gap-1">{t.priority && t.priority !== 'normal' && <span className={`rounded px-1 font-semibold uppercase ${PRI[t.priority]}`}>{t.priority}</span>}{t.type === 'change' && t.decision && <span className={`rounded px-1 font-semibold ${DECISION[t.decision]}`}>{t.decision}</span>}<span className="uppercase">{t.type}</span></span>
       </div>
       <div className="mt-0.5 flex items-start gap-1"><Title t={t} quick={quick} onEditing={setEditing} className="min-w-0 flex-1" />{/^https?:\/\//i.test(t.url || '') && <a href={t.url} target="_blank" rel="noreferrer" aria-label="Open link" className="text-blue-600">↗</a>}</div>
@@ -82,7 +101,7 @@ const linkBtn = 'text-xs text-blue-700 underline underline-offset-2 hover:text-b
 export function Board({ d, list, quick, onMove, onOpen, onAdd }) {
   const [over, setOver] = useState(null), [allDone, setAllDone] = useState(false);
   return (
-    <div className="grid grid-cols-4 items-start gap-4">
+    <div className="grid grid-cols-[repeat(4,minmax(15rem,1fr))] items-start gap-4 overflow-x-auto pb-2">
       {STATUS_LIST.map(([k, label]) => {
         /* Done piles up: newest first, only the latest few until "Show all" (collapses again when the view is left) */
         const full = list.filter((t) => t.status === k), col = k === 'done' ? [...full].sort(newestFirst) : full;
@@ -90,7 +109,7 @@ export function Board({ d, list, quick, onMove, onOpen, onAdd }) {
         return (
           <section key={k} aria-label={label} data-status={k} onDragOver={(e) => { e.preventDefault(); setOver(k); }} onDragLeave={() => setOver(null)}
             onDrop={(e) => { e.preventDefault(); setOver(null); const id = e.dataTransfer.getData('text/plain'), t = d.tickets.items.find((x) => x.id === id); if (t && t.status !== k) onMove(t, k); }}
-            className={`rounded-xl border p-3 ${over === k ? 'border-blue-500 bg-blue-50' : 'border-slate-200 bg-white'}`}>
+            className={`rounded-xl border p-3 data-[drop]:border-blue-500 data-[drop]:bg-blue-50 ${over === k ? 'border-blue-500 bg-blue-50' : 'border-slate-200 bg-white'}`}>
             <h3 className="mb-2 flex justify-between text-xs font-semibold uppercase tracking-wider text-slate-500"><span className="flex items-center gap-1.5"><i className={`h-2 w-2 rounded-full ${DOT[k]}`} />{label}</span><span>{col.length}</span></h3>
             <div className="space-y-2">{col.length ? shown.map((t) => <Card key={t.id} d={d} t={t} quick={quick} onMove={onMove} onOpen={onOpen} />) : <p className="py-3 text-center text-xs text-slate-400">Nothing here</p>}</div>
             {k === 'done' && col.length > DONE_LIMIT && <button type="button" className={`${linkBtn} mt-2`} onClick={() => setAllDone(!allDone)}>{allDone ? 'Show fewer' : `Show all ${col.length}`}</button>}

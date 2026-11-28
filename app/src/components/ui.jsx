@@ -1,3 +1,4 @@
+import { FIT } from '../lib/viewport.js';
 import { useEffect, useState } from 'react';
 import { ReactFlow, Background, Controls, MiniMap, useNodesState, useEdgesState } from '@xyflow/react';
 import { nodeTypes } from './nodes.jsx';
@@ -11,7 +12,7 @@ export function Canvas({ graph, onNode, onEdge, onConnect, fitKey, types = nodeT
   useEffect(() => { setNodes((old) => graph.nodes.map((n) => { const m = old.find((x) => x.id === n.id)?.measured; return m ? { ...n, measured: m } : n; })); setEdges(graph.edges); }, [graph, setNodes, setEdges]);
   return (
     <ReactFlow key={fitKey} nodes={nodes} edges={edges} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} nodeTypes={types}
-      onNodeClick={(_, n) => onNode?.(n)} onEdgeClick={(_, e) => onEdge?.(e)} onConnect={onConnect} onPaneClick={() => onNode?.(null)} fitView fitViewOptions={{ padding: 0.12 }} minZoom={0.2} nodesConnectable={!!onConnect} forceColorMode={t?.dark ? 'dark' : 'light'} style={skin ? skinVars(skin) : undefined} {...rf}>
+      onNodeClick={(_, n) => onNode?.(n)} onEdgeClick={(_, e) => onEdge?.(e)} onConnect={onConnect} onPaneClick={() => onNode?.(null)} fitView fitViewOptions={FIT} minZoom={0.2} nodesConnectable={!!onConnect} forceColorMode={t?.dark ? 'dark' : 'light'} style={skin ? skinVars(skin) : undefined} {...rf}>
       <Background gap={22} color={t ? t.dot : '#e2e8f0'} /><Controls showInteractive={false} />{minimap && <MiniMap pannable zoomable className="!hidden md:!block" />}
     </ReactFlow>
   );

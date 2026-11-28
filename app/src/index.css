@@ -9,3 +9,19 @@ body { font-family: 'IBM Plex Sans', system-ui, sans-serif; }
   #report { position: absolute; left: 0; top: 0; width: 100%; max-width: none; }
   #report .no-print { display: none; }
 }
+
+/* Touch (docs: ticket 10). A finger is about 44 px wide, and there is no hover. */
+body { touch-action: manipulation; }          /* no double-tap zoom, so a double tap is a double click at once */
+@media (pointer: coarse) {
+  button, select, summary, [role=button], [role=menuitem], textarea, input:not([type=checkbox]):not([type=radio]):not([type=file]) { min-height: 44px; }
+  button, summary, [role=button], [role=menuitem] { min-width: 44px; }
+  input[type=checkbox], input[type=radio] { width: 24px; height: 24px; }
+  [data-grip] { width: 44px !important; height: 44px !important; }
+  .react-flow__handle.source { width: 22px !important; height: 22px !important; }   /* the dots arrows are drawn from (not the invisible drop area over a whole box) */
+  .react-flow__controls-button { width: 44px !important; height: 44px !important; }
+}
+@media (hover: none) {
+  .group .react-flow__handle.source { opacity: 1 !important; }                        /* the dots are shown on hover with a mouse; always with a finger */
+}
+/* The on-screen keyboard shrinks the visual viewport; fixed overlays follow it so the field being typed in stays in view (lib/viewport.js) */
+.fixed.inset-0 { top: var(--vvt, 0px); bottom: auto; height: var(--vvh, 100%); }

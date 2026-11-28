@@ -137,8 +137,8 @@ export default function Flows({ idx, setIdx }) {
       {switching && f && <SwitchLayout name={meta.title} onCancel={() => setSwitching(false)} onSwitch={() => { setSwitching(false); apply((d) => o.switchToFree(d, FID, swimlanePositions(graph, meta))); }} />}
       {!f && <p className="p-8 text-slate-500">No business flows yet for this map. Name one above to start.</p>}
       {f && (
-        <div className="flex min-h-0 flex-1">
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="flex min-h-0 flex-1 flex-col min-[1100px]:flex-row">
+          <div className="flex min-h-0 min-w-0 flex-col max-[1099px]:h-[55vh] max-[1099px]:flex-none min-[1100px]:flex-1">
             {meta?.note && <div className="whitespace-pre-wrap border-b border-amber-200 bg-amber-50 px-4 py-1.5 text-sm text-slate-700" aria-label="Flow note">{meta.note}</div>}
             {isFree && meta && <FreeCanvas skin={skin} meta={meta} rev={rev} onSelect={setSelIdx} onArrow={setSelArrow} addRef={addRef} />}
             {!isFree && <div ref={box} className="min-h-0 flex-1" onDoubleClick={(e) => { if (e.target.classList?.contains('react-flow__pane')) newNote(e); }}>
@@ -147,7 +147,7 @@ export default function Flows({ idx, setIdx }) {
               : <p className="p-8 text-slate-500">This flow has no lanes yet. Add a lane above (a team, like Finance), then double-click it to add the first step.</p>}
             </div>}
           </div>
-          {editing && meta && <aside className="w-[360px] shrink-0 overflow-auto border-l border-slate-200 bg-white p-4"><FlowEdit key={meta.id} mapName={name_} flowId={meta.id} stepId={selIdx != null ? sid(selIdx) : null} arrow={selArrow} onArrowGone={() => setSelArrow(null)} onDeleted={() => setIdx(0)} /></aside>}
+          {editing && meta && <aside className="w-full min-h-0 overflow-auto border-t border-slate-200 bg-white p-4 max-[1099px]:flex-1 min-[1100px]:w-[360px] min-[1100px]:shrink-0 min-[1100px]:border-l min-[1100px]:border-t-0"><FlowEdit key={meta.id} mapName={name_} flowId={meta.id} stepId={selIdx != null ? sid(selIdx) : null} arrow={selArrow} onArrowGone={() => setSelArrow(null)} onDeleted={() => setIdx(0)} /></aside>}
         </div>
       )}
     </div>
