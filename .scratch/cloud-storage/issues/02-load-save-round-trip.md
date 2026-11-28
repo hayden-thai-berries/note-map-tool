@@ -8,7 +8,7 @@
 
 This ticket is the gate: like the legacy import check in `verify`, nothing else ships until the round trip is exact.
 
-- [ ] Round trip: every `data/*.json` → `save_map` → `load_map` gives a file equal to the original (same order via `sort`, Removed entries via `removed_at`)
+- [ ] Round trip: every `data/*.json` → `save_map` → `load_map` gives a file equal to the original (same order via `sort`, Removed entries via `removals` and `removal_id`)
 - [ ] A field with no column makes the round trip fail (test with an invented field)
 - [ ] `save_map` with a stale Base hash is refused and changes nothing
 - [ ] A failure halfway (bad foreign key) rolls back everything, including the Snapshot

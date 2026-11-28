@@ -13,7 +13,7 @@ flowchart LR
     V[Vercel<br/>static SPA + CSP header] -- "loads page" --> B[SPA<br/>browser / Mac / Windows / iPad]
     B <-- "local copy" --> L[(Browser storage<br/>or Map folder)]
     B -- "login: email code + authenticator" --> AU[Supabase Auth]
-    B -- "load_map / save_map (token, RLS)" --> DB[(Postgres<br/>16 tables + RLS)]
+    B -- "load_map / save_map (token, RLS)" --> DB[(Postgres<br/>17 tables + RLS)]
     B -- "AI prompt (token)" --> F[Edge Function ai]
     B -- "set key (token)" --> FS[Edge Function ai-settings]
     FS --> VA[(Vault)]
@@ -37,6 +37,7 @@ erDiagram
     maps ||--o{ cards : has
     departments ||--o{ cards : owns
     functions ||--o{ cards : groups
+    members ||--o{ cards : "owner (optional)"
     cards ||--o{ card_docs : "documented by"
     cards ||--o{ links : "from"
     cards ||--o{ links : "to"
@@ -47,7 +48,17 @@ erDiagram
     flows ||--o{ flow_notes : has
     flows ||--o{ flow_links : "leads to"
     maps ||--o{ tickets : has
+    cards ||--o{ tickets : "target"
+    departments ||--o{ tickets : "target"
     tickets ||--o{ ticket_logs : has
+    maps ||--o{ removals : "Removed log"
+    removals ||--o{ cards : "removal_id"
+    removals ||--o{ links : "removal_id"
+    removals ||--o{ flows : "removal_id"
+    removals ||--o{ flow_steps : "removal_id"
+    removals ||--o{ flow_notes : "removal_id"
+    removals ||--o{ flow_links : "removal_id"
+    removals ||--o{ tickets : "removal_id"
     maps ||--o{ snapshots : has
 
     maps {
@@ -67,7 +78,6 @@ erDiagram
         text name
         text_arr text "description lines"
         numeric sort
-        timestamptz removed_at
     }
     members {
         text map_id PK
@@ -86,6 +96,15 @@ erDiagram
         text note
         numeric sort
     }
+    removals {
+        text map_id PK
+        text id PK
+        text kind "sheet|app|link|ticket|flow|flowlink|step|note"
+        text label
+        text removed_at "as stored"
+        text flow_id FK "optional"
+        numeric sort "list order"
+    }
     cards {
         text map_id PK
         text id PK
@@ -100,8 +119,9 @@ erDiagram
         text url
         text note
         text type "doc|excel|pdf|other, null = Google Sheet"
+        text_arr used_by "legacy import field"
         numeric sort
-        timestamptz removed_at
+        text removal_id FK "null = live"
     }
     card_docs {
         text map_id PK
@@ -119,7 +139,7 @@ erDiagram
         text to_name
         text label
         numeric sort
-        timestamptz removed_at
+        text removal_id FK
     }
     flows {
         text map_id PK
@@ -133,7 +153,7 @@ erDiagram
         text_arr teams
         text_arr unreadable
         numeric sort
-        timestamptz removed_at
+        text removal_id FK
     }
     flow_steps {
         text map_id PK
@@ -154,7 +174,7 @@ erDiagram
         numeric h
         text shape
         numeric sort
-        timestamptz removed_at
+        text removal_id FK
     }
     step_arrows {
         text map_id PK
@@ -174,6 +194,7 @@ erDiagram
         numeric x
         numeric y
         numeric sort
+        text removal_id FK
     }
     flow_links {
         text map_id PK
@@ -183,6 +204,7 @@ erDiagram
         text from_step_id FK
         text label
         numeric sort
+        text removal_id FK
     }
     tickets {
         text map_id PK
@@ -196,10 +218,17 @@ erDiagram
         text target_department_id FK
         text target_raw
         text notes
+        text description
+        text priority
+        text project
+        text_arr former_ids
+        text requested_by
+        text requested
+        text decision
         text blocked
         text updated
         numeric sort
-        timestamptz removed_at
+        text removal_id FK
     }
     ticket_logs {
         text map_id PK
@@ -225,7 +254,11 @@ erDiagram
     }
 ```
 
-The exact column list is settled in ticket 01 against `app/src/lib/schema.js`. Ticket 02's round trip is the proof: any field in a Data file that has no column fails it.
+The migration is `supabase/migrations/20261129000000_schema_and_rls.sql`; the Data file field to column mapping is `app/src/lib/cloud/columns.js`, checked against every `data/*.json` by `scripts/test-db-schema.mjs`. Ticket 02's round trip is the proof: any field in a Data file that has no column fails it.
+
+### Removed
+
+The Data file's `removed` list is an ordered log, not a flag. Each record has its own id, a kind, a label, a removed-at text and, for a step or note, the Flow it sat in; a Sheet record carries its Links and a Flow record carries its Flow connections. In the database that is the `removals` table (`sort` keeps the list order). The removed Entry stays a normal row in its own table, with its children (a removed Flow keeps its steps and notes), and a nullable `removal_id` pointing at its `removals` row; bundled Links and Flow connections carry the same `removal_id`. Live means `removal_id IS NULL`; restoring deletes the `removals` row after clearing `removal_id`. Tickets and steps may still point at a Card that is Removed: the row exists, so the foreign keys hold. All foreign keys inside a map are deferrable, so `save_map` can write in any order.
 
 ### Constraints that mirror `validate()`
 
@@ -236,13 +269,14 @@ The exact column list is settled in ticket 01 against `app/src/lib/schema.js`. T
 - `flow_links.from_flow_id <> to_flow_id`.
 - `tickets`: at most one of `target_card_id`, `target_department_id`.
 - `card_docs.url` is not empty; `members.name` is not empty.
+- Enum checks: card `kind` and `type`, flow `layout`, step `kind` and `shape`, arrow `dir`, removal `kind`, AI `provider`.
 
 ### Row-level security
 
 - `maps`: `user_id = auth.uid()` and `auth.jwt()->>'aal' = 'aal2'`.
-- Every other table: its `map_id` belongs to a map that passes the rule above.
+- Every other map table (including `snapshots`): its `map_id` belongs to a map that passes the rule above, through `private.owns_map(map_id)` (security invoker, in the unexposed `private` schema).
 - `ai_settings`: `user_id = auth.uid()` and `aal2`. Vault is not exposed through the API.
-- `anon` has no access to any table. Public sign-up is off.
+- `anon` has no grants on any table; `authenticated` has the table grants and row-level security does the filtering. Public sign-up is off.
 - `save_map` and `load_map` run as the caller (security invoker), so row-level security applies inside them. Helpers live in a schema that is not exposed.
 
 ## Rules that apply to every ticket
