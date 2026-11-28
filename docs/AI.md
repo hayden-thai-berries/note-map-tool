@@ -45,4 +45,4 @@ The brief and the draft are each limited to 8000 characters, so one request has 
 
 ## For developers
 
-Tests never call a real provider: `scripts/lib/ai_stub.py` fakes both APIs. Run `python3 scripts/test_ai.py`, `python3 scripts/test_ai_flow.py`, `node scripts/e2e-ai-setup.mjs` and `node scripts/e2e-ai-generate.mjs` and `node scripts/e2e-ai-edit.mjs`. DeepSeek's model name and base URL were checked against its docs (api-docs.deepseek.com) on 2026-11-24; thinking mode is turned off for these calls and has not been tried against the live service.
+Tests never call a real provider: `scripts/lib/ai_stub.py` fakes both APIs. Run `python3 scripts/test_ai.py`, `node --test scripts/test-ai-flow-core.mjs`, `node scripts/e2e-ai-setup.mjs` and `node scripts/e2e-ai-generate.mjs` and `node scripts/e2e-ai-edit.mjs`. DeepSeek's model name and base URL were checked against its docs (api-docs.deepseek.com) on 2026-11-24; thinking mode is turned off for these calls and has not been tried against the live service.

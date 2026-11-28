@@ -99,6 +99,27 @@ class AiSetup(unittest.TestCase):
         ai.check_length(brief="x" * ai.MAX_TEXT_CHARS)
         with self.assertRaises(ai.AiError): ai.check_length(brief="x" * (ai.MAX_TEXT_CHARS + 1))
 
+    # POST /api/ai/send: the page built the request; the server only adds the key and calls the configured provider
+    def send(self, body, origin=True): return json.loads(self.req("POST", "/api/ai/send", body=json.dumps(body), origin=origin)[1])
+
+    def test_send_adds_the_key_calls_the_provider_and_returns_the_raw_answer_without_the_key(self):
+        s = self.stub(key=KEY, reply="RAW ANSWER"); self.config(provider="claude", apiKey=KEY, baseUrl=s.url)
+        out = self.send({"system": "SYS", "user": "USER TEXT", "maxTokens": 100})
+        self.assertEqual((out["ok"], out["text"], out["provider"]), (True, "RAW ANSWER", "claude")); self.assertNotIn(KEY, json.dumps(out))
+        self.assertEqual(s.requests[0]["key"], KEY); self.assertEqual(s.requests[0]["body"]["system"], "SYS"); self.assertEqual(s.requests[0]["body"]["max_tokens"], 100)
+
+    def test_send_works_for_deepseek_and_caps_max_tokens(self):
+        s = self.stub(key=KEY, reply="x"); self.config(provider="deepseek", apiKey=KEY, baseUrl=s.url)
+        self.assertTrue(self.send({"system": "S", "user": "U", "maxTokens": 10**6})["ok"]); self.assertEqual(s.requests[0]["path"], "/chat/completions"); self.assertEqual(s.requests[0]["body"]["max_tokens"], ai.MAX_OUT_TOKENS)
+
+    def test_send_when_off_or_wrong_key_or_bad_request_or_other_page(self):
+        self.assertIn("not set up", self.send({"system": "S", "user": "U"})["error"])
+        s = self.stub(key=KEY); self.config(provider="claude", apiKey="wrong", baseUrl=s.url)
+        out = self.send({"system": "S", "user": "U"}); self.assertFalse(out["ok"]); self.assertIn("refused", out["error"]); self.assertNotIn("wrong", json.dumps(out))
+        self.config(provider="claude", apiKey=KEY, baseUrl=s.url); n = len(s.requests)
+        self.assertFalse(self.send({"system": "", "user": "U"})["ok"]); self.assertFalse(self.send({"system": "S", "user": "u" * (ai.MAX_USER_CHARS + 1)})["ok"]); self.assertEqual(len(s.requests), n)
+        self.assertEqual(self.req("POST", "/api/ai/send", body="{}", origin=False)[0], 403); self.assertEqual(self.req("POST", "/api/ai/flow", body="{}")[0], 403)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

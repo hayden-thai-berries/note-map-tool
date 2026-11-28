@@ -64,7 +64,7 @@ export function browserPlatform(backend = idbBackend()) {
   const ai = {
     status: async () => ({ on: false, provider: null, label: null, unavailable: true, problem: off }),
     test: async () => ({ ok: false, error: off }),
-    generate: async () => ({ ok: false, error: off }),
+    send: async () => ({ ok: false, error: off }),
   };
   return { name: 'browser', storage, ai };
 }

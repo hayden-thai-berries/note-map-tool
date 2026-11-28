@@ -113,3 +113,21 @@ def test_connection(root):
     except AiError as e:
         return {"ok": False, "error": str(e)}
     return {"ok": True, "label": cfg["label"]}
+
+
+MAX_SYSTEM_CHARS, MAX_USER_CHARS = 20000, 60000
+
+
+def send(root, system, user, max_tokens=None):
+    """One request the page built: add the key, call only the configured provider, return the raw answer. Never raises, never returns the key."""
+    cfg, problem = load_config(root)
+    if not cfg:
+        return {"ok": False, "error": problem}
+    if not (isinstance(system, str) and isinstance(user, str) and system.strip() and user.strip()) or len(system) > MAX_SYSTEM_CHARS or len(user) > MAX_USER_CHARS:
+        return {"ok": False, "error": "The request was not understood."}
+    limit = max_tokens if isinstance(max_tokens, int) and not isinstance(max_tokens, bool) and 0 < max_tokens <= MAX_OUT_TOKENS else MAX_OUT_TOKENS
+    try:
+        text = complete(cfg, system, user, max_tokens=limit)
+    except AiError as e:
+        return {"ok": False, "error": str(e)}
+    return {"ok": True, "text": text, "provider": cfg["provider"], "label": cfg["label"]}

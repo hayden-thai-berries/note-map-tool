@@ -1,4 +1,4 @@
-/* Turn what the AI answered (checked on the server by ai_flow.py) into edits of the Data file. Pure: no DOM, no network.
+/* Turn what the AI answered (checked in the page by ai-flow-core.js) into edits of the Data file. Pure: no DOM, no network.
  * Everything happens inside one apply(), so one Undo takes the whole generated flow back. */
 import * as o from './ops.js';
 import { effectiveWaits, effectiveWaitsFree } from './flow-edit.js';

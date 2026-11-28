@@ -1,6 +1,6 @@
 /* The Platform: everything the app needs from the machine it runs on, behind one object chosen once at startup.
  *   storage: listMaps, load, loadLegacy, save, create   (docs/adr/0004)
- *   ai:      status, test, generate
+ *   ai:      status, test, send
  * No view or library module calls the network for storage or AI; they call platform(). */
 import { serverPlatform } from './server.js';
 import { browserPlatform } from './browser.js';

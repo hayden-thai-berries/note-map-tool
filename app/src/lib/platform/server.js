@@ -65,8 +65,8 @@ const ai = {
   status: () => json('/api/ai/status', { cache: 'no-store' }, { on: false, provider: null, label: null, problem: 'Could not reach the local server, so AI is unavailable.' }),
   /* one tiny request to the provider, to prove the key works. Sends no map data. */
   test: () => json('/api/ai/test', { method: 'POST', headers: { 'X-Map-Save': '1' } }, { ok: false, error: 'Could not reach the local server.' }),
-  /* the server builds the rest of what is sent from the Data file on disk and checks the answer: { ok: true, flow, label } or { ok: false, error } */
-  generate: (req) => json('/api/ai/flow', { method: 'POST', headers: { 'X-Map-Save': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(req) }, { ok: false, error: 'Could not reach the local server.' }),
+  /* The page built the request; the server adds the key, calls the configured provider and returns the raw answer: { ok: true, text, provider, label } or { ok: false, error } */
+  send: ({ system, user, maxTokens }) => json('/api/ai/send', { method: 'POST', headers: { 'X-Map-Save': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ system, user, maxTokens }) }, { ok: false, error: 'Could not reach the local server.' }),
 };
 
 export const serverPlatform = { name: 'server', storage, ai };
