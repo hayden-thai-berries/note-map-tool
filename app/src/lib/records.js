@@ -6,7 +6,7 @@ import { exportLegacy } from './export-legacy.js';
 import { importLegacy } from './import-legacy.js';
 import { roundTrip } from './roundtrip.js';
 import { validate, emptyData, upgrade } from './schema.js';
-import { loadData, loadRecords, saveFile } from './store.js';
+import { platform } from './platform/index.js';
 import { setRecords } from '../data.js';
 
 const COALESCE_MS = 2000, MAX_UNDO = 100;
@@ -16,7 +16,6 @@ export const subscribe = (f) => (listeners.add(f), () => listeners.delete(f));
 export const getState = () => s;
 export const useRecords = () => useSyncExternalStore(subscribe, getState);
 const set = (patch) => { s = { ...s, ...patch, rev: s.rev + 1 }; listeners.forEach((f) => f()); };
-const text = (d) => JSON.stringify(d, null, 2) + '\n';
 
 function derive(d) { const x = exportLegacy(d); setRecords({ mapMd: x.mapMd, flowsMd: x.flowsMd, ticketsJson: x.ticketsJson }); }
 export const isDirty = (st = s) => !!st.data && JSON.stringify(st.data) !== st.savedText;
@@ -60,10 +59,10 @@ export function redo() { if (!s.redo.length) return; const r = s.redo[s.redo.len
 
 export async function save({ force = false } = {}) {
   if (!s.data || s.status === 'saving') return;
-  const snap = JSON.stringify(s.data), body = text(s.data);
+  const snap = JSON.stringify(s.data);
   set({ status: 'saving', error: null });
   try {
-    const r = await saveFile(`/data/${s.name}.json`, body, s.baseHash, { force });
+    const r = await platform().storage.save(s.name, s.data, s.baseHash, { force });
     if (r.conflict) set({ status: 'idle', conflict: true });
     else set({ status: 'saved', savedAt: new Date(), baseHash: r.hash, savedText: snap, conflict: false, notice: null });
   } catch (e) { set({ status: 'error', error: e.message }); }
@@ -71,26 +70,26 @@ export async function save({ force = false } = {}) {
 /* the file changed on disk since it was opened: keep my edits (overwrite) or take the file as it is now (reload) */
 export async function resolveConflict(choice) {
   if (choice === 'overwrite') return save({ force: true });
-  if (choice === 'reload') { const got = await loadData(s.name); if (got) openData(s.name, got.data, got.hash); }
+  if (choice === 'reload') { const got = await platform().storage.load(s.name); if (got) openData(s.name, got.data, got.hash); }
   set({ conflict: false });
 }
 
 /* Maps that only exist as old files: preview the import, then create the Data file (refuses if it already exists). */
 export async function previewImport(name) {
-  const old = await loadRecords(name + '.md'), src = { mapMd: old.mapMd, flowsMd: old.flowsMd, ticketsJson: old.ticketsJson };
+  const old = await platform().storage.loadLegacy(name), src = { mapMd: old.mapMd, flowsMd: old.flowsMd, ticketsJson: old.ticketsJson };
   const { data, report } = importLegacy({ ...src, source: { map: name + '.md' } });
   return { data, report, problems: roundTrip(src, data) };
 }
 export async function createFromLegacy(name, data) {
-  const r = await saveFile(`/data/${name}.json`, text(data), null);
+  const r = await platform().storage.create(name, data);
   if (r.conflict) throw new Error(`data/${name}.json already exists`);
-  const got = await loadData(name); openData(name, got.data, got.hash);
+  const got = await platform().storage.load(name); openData(name, got.data, got.hash);
 }
 
 /* A brand-new, empty map. The name becomes the file name, so it is kept to letters, numbers, - and _. */
 export async function createMap(name, title) {
   if (!/^[A-Za-z0-9_-]{1,40}$/.test(name)) throw new Error('Use only letters, numbers, - and _ in the file name.');
-  const r = await saveFile(`/data/${name}.json`, text(emptyData(title.trim() || name)), null);
+  const r = await platform().storage.create(name, emptyData(title.trim() || name));
   if (r.conflict) throw new Error(`A map called "${name}" already exists.`);
-  const got = await loadData(name); openData(name, got.data, got.hash);
+  const got = await platform().storage.load(name); openData(name, got.data, got.hash);
 }

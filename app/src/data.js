@@ -1,5 +1,5 @@
 /* Records for the page: the parsed map, flows and tickets of the map that is open.
- * setRecords() swaps them (live bindings), and App remounts the views when it does. Read helpers only; saving lives in lib/store.js. */
+ * setRecords() swaps them (live bindings), and App remounts the views when it does. Read helpers only; saving goes through lib/platform. */
 import { parse } from './lib/parser.js';
 import { parseFlows } from './lib/flows-parser.js';
 

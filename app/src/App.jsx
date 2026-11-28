@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { listMaps, listData, loadData } from './lib/store.js';
+import { platform } from './lib/platform/index.js';
 import { useRecords, openData, isDirty } from './lib/records.js';
 import { model, flows, tickets, allNodes } from './data.js';
 import Toolbar from './components/Toolbar.jsx';
@@ -32,9 +32,8 @@ export default function App() {
 
   /* every map that has a data file or old files */
   useEffect(() => {
-    Promise.all([listData(), listMaps()]).then(([d, m]) => {
-      const list = [...new Set([...d.map((x) => x.replace(/\.json$/, '')), ...m.map((x) => x.replace(/\.md$/, ''))])].sort();
-      const info = list.map((n) => ({ name: n, hasData: d.includes(n + '.json') }));
+    platform().storage.listMaps().then((info) => {
+      const list = info.map((x) => x.name);
       setNames(info);
       const want = new URLSearchParams(location.search).get('map')?.replace(/\.md$/, '');
       setFile(list.includes(want) ? want : list.includes('work') ? 'work' : list[0] || null);
@@ -44,7 +43,7 @@ export default function App() {
   useEffect(() => {
     if (!file) return;
     setState({ status: 'loading' }); setSel(null); setFIdx(0);
-    loadData(file).then((got) => {
+    platform().storage.load(file).then((got) => {
       if (!got) return setState({ status: 'needs-import' });
       openData(file, got.data, got.hash); setState({ status: 'ready' });
     }).catch((e) => setState({ status: 'error', message: e.message }));
