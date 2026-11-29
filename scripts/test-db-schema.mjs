@@ -23,6 +23,12 @@ test('anon has no privileges on public tables, functions or sequences', async ()
   assert.deepEqual(await q(`select routine_name from information_schema.routine_privileges where routine_schema in ('public', 'private') and grantee = 'anon'`), []);
 });
 
+test('every function is SECURITY INVOKER and only authenticated may execute the API', async () => {
+  assert.deepEqual(await q(`select n.nspname, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'private') and p.prosecdef`), []);
+  const api = (await q(`select routine_name from information_schema.routine_privileges where routine_schema = 'public' and grantee = 'authenticated' order by 1`)).map((r) => r.routine_name);
+  assert.deepEqual([...new Set(api)], ['create_map', 'list_snapshots', 'load_map', 'read_snapshot', 'save_map']);
+});
+
 test('helpers live in the private schema, which the API does not expose', async () => {
   assert.ok((await q(`select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'private' and p.proname = 'owns_map'`)).length);
   const cfg = fs.readFileSync(path.join(root, 'supabase/config.jsonc'), 'utf8');
@@ -55,7 +61,7 @@ function walk(kind, o, p, bad) {
   }
   if (kind === 'removal' && o.entry) {
     const ek = k.entryKind[o.kind]; if (!ek) bad.push(`${p}.kind=${o.kind}`); else walk(ek, o.entry, `${p}.entry`, bad);
-    (o.links || []).forEach((x, i) => walk('link', x, `${p}.links[${i}]`, bad));
+    (o.links || []).forEach((x, i) => walk('link', x.link ?? x, `${p}.links[${i}]`, bad));
     (o.flowLinks || []).forEach((x, i) => walk('flowLink', x, `${p}.flowLinks[${i}]`, bad));
   }
 }
