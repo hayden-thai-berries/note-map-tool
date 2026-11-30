@@ -25,6 +25,8 @@ export default function App() {
   const r = useRecords();
   const [names, setNames] = useState(null), [file, setFile] = useState(null), [state, setState] = useState({ status: 'loading' });
   const [ws, setWsState] = useState(hashWs), [sel, setSel] = useState(null), [fIdx, setFIdx] = useState(0), [creating, setCreating] = useState(false);
+  const [navShut, setNavShut] = useState(() => { try { return localStorage.getItem('navShut') === '1'; } catch { return false; } });
+  const toggleNav = () => setNavShut((v) => { try { localStorage.setItem('navShut', v ? '0' : '1'); } catch { /* private window: just do not remember */ } return !v; });
   const created = (n) => { setCreating(false); setNames((l) => [...(l || []).filter((x) => x.name !== n), { name: n, hasData: true }].sort((a, b) => a.name.localeCompare(b.name))); setFile(n); setState({ status: 'ready' }); };
   const setWs = (k) => { setWsState(k); history.replaceState(null, '', '#' + k); };
   const pickMap = (n) => { if (!isDirty() || window.confirm('You have unsaved changes in this map. Discard them?')) setFile(n); };
@@ -72,8 +74,11 @@ export default function App() {
   return (
     <ModalProvider>
     <div className="flex h-full">
-      <nav className="flex w-60 shrink-0 flex-col border-r border-slate-200 bg-white p-3">
-        <div className="mb-1 px-2 text-base font-semibold tracking-tight">{model.title}</div>
+      {navShut && <nav className="flex w-10 shrink-0 flex-col items-center border-r border-slate-200 bg-white py-3">
+        <button type="button" aria-label="Show menu" title="Show menu" aria-expanded="false" onClick={toggleNav} className="rounded-lg px-2 py-1 text-slate-500 hover:bg-slate-100">»</button>
+      </nav>}
+      {!navShut && <nav className="flex w-60 shrink-0 flex-col border-r border-slate-200 bg-white p-3">
+        <div className="mb-1 flex items-center justify-between px-2"><span className="text-base font-semibold tracking-tight">{model.title}</span><button type="button" aria-label="Hide menu" title="Hide menu" aria-expanded="true" onClick={toggleNav} className="rounded-lg px-2 py-0.5 text-slate-500 hover:bg-slate-100">«</button></div>
         {picker}
         {newMap}
         {groups.map(([g, items]) => (
@@ -86,7 +91,7 @@ export default function App() {
           </div>
         ))}
         {sel && <div className="mt-auto rounded-lg bg-slate-50 p-2 text-xs text-slate-500">Selected<div className="font-semibold text-slate-800">{allNodes().find((n) => n.key === sel)?.name}</div><button className="mt-1 text-blue-600" onClick={() => setSel(null)}>Clear</button></div>}
-      </nav>
+      </nav>}
       <div className="flex min-w-0 flex-1 flex-col">
         <Toolbar />
         <main className="min-h-0 flex-1">
