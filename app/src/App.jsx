@@ -14,6 +14,7 @@ import Removed from './views/Removed.jsx';
 import ImportPanel from './views/ImportPanel.jsx';
 import { ModalProvider } from './components/modals/ModalHost.jsx';
 import NewMap from './components/NewMap.jsx';
+import MapMenu from './components/MapMenu.jsx';
 
 const hashWs = () => location.hash.replace('#', '') || 'overview';
 
@@ -78,7 +79,7 @@ export default function App() {
         <button type="button" aria-label="Show menu" title="Show menu" aria-expanded="false" onClick={toggleNav} className="rounded-lg px-2 py-1 text-slate-500 hover:bg-slate-100">»</button>
       </nav>}
       {!navShut && <nav className="flex w-60 shrink-0 flex-col border-r border-slate-200 bg-white p-3">
-        <div className="mb-1 flex items-center justify-between px-2"><span className="text-base font-semibold tracking-tight">{model.title}</span><button type="button" aria-label="Hide menu" title="Hide menu" aria-expanded="true" onClick={toggleNav} className="rounded-lg px-2 py-0.5 text-slate-500 hover:bg-slate-100">«</button></div>
+        <div className="mb-1 flex items-center justify-between gap-2 px-2"><div className="min-w-0 truncate text-base font-semibold tracking-tight">{model.title}</div><div className="flex shrink-0 items-center gap-1"><MapMenu /><button type="button" aria-label="Hide menu" title="Hide menu" aria-expanded="true" onClick={toggleNav} className="rounded-lg px-2 py-0.5 text-slate-500 hover:bg-slate-100">«</button></div></div>
         {picker}
         {newMap}
         {groups.map(([g, items]) => (
