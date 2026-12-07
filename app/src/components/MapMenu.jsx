@@ -6,6 +6,10 @@ import { dataFileText, isDirty } from '../lib/records.js';
 import { platform } from '../lib/platform/index.js';
 import { useModals } from './modals/ModalHost.jsx';
 import { useOpenCopy } from './FileImport.jsx';
+import { useDailyTarget } from '../lib/daily-target.js';
+
+/* Mon first, as the target toggles show them; the value is a getDay() number */
+const DAY_TOGGLES = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']];
 
 /* The gear beside the map title: Check map… and AI settings…. A count shows when the open map has problems to look at. */
 export default function MapMenu() {
@@ -31,7 +35,9 @@ export default function MapMenu() {
     if (isDirty() && !window.confirm('You have unsaved changes in this map. Change the folder and lose them?')) return;
     const r = await platform().folder.choose({ change: true }).catch(() => null); if (r) location.reload();
   };
-  const copy = useOpenCopy();
+  const copy = useOpenCopy(), [target, setTarget] = useDailyTarget();
+  const setHours = (e) => { const v = Number(e.target.value); if (e.target.value !== '' && v > 0 && v <= 24) setTarget({ ...target, hours: v }); };
+  const toggleDay = (d, on) => setTarget({ ...target, days: (on ? [...target.days, d] : target.days.filter((x) => x !== d)).sort((a, b) => a - b) });
   const item = 'flex w-full items-center justify-between gap-3 rounded-md px-2 py-1.5 text-left text-sm hover:bg-slate-100';
   return (
     <div ref={box} className="relative">
@@ -52,6 +58,23 @@ export default function MapMenu() {
           {hasFolder && <button type="button" role="menuitem" className={item} onClick={() => { setShown(false); copy.pick(); }}>Open a copied database…</button>}
           {hasFolder && <div className="px-2 py-1 text-xs text-slate-500" aria-label="Last backup">Last backup: {backup ? backup.toLocaleString() : 'none yet'}</div>}
           <button type="button" role="menuitem" className={item} onClick={() => go('ai')}>AI settings…</button>
+          <div className="mt-1 border-t border-slate-200 px-2 pb-1 pt-2">
+            <div className="text-sm font-semibold text-slate-800">Daily target</div>
+            <div className="mt-1.5 flex items-center gap-1.5 text-sm text-slate-600">
+              <input type="number" aria-label="Daily target hours" min="0.25" max="24" step="0.25" defaultValue={target.hours} onChange={setHours}
+                className="w-16 rounded-md border border-slate-300 px-1.5 py-0.5 text-sm text-slate-800 focus:border-blue-500 focus:outline-none" />
+              <span>h per day</span>
+            </div>
+            <div className="mt-1.5 flex flex-wrap gap-1">
+              {DAY_TOGGLES.map(([d, label]) => (
+                <label key={d} className="cursor-pointer rounded px-1.5 py-0.5 text-xs font-medium text-slate-400 ring-1 ring-slate-200 has-[:checked]:bg-blue-600 has-[:checked]:text-white has-[:checked]:ring-blue-600 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-blue-400">
+                  <input type="checkbox" aria-label={`Target on ${label}`} className="sr-only" checked={target.days.includes(d)} onChange={(e) => toggleDay(d, e.target.checked)} />
+                  {label}
+                </label>
+              ))}
+            </div>
+            <div className="mt-1.5 text-[11px] text-slate-400">Remembered in this browser / app</div>
+          </div>
         </div>
       )}
     </div>

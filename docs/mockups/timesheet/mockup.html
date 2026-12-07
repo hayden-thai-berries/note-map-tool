@@ -1,0 +1,250 @@
+<!doctype html>
+<!-- Design mockup for feat/timesheet (not app code). Open with #week, #form, #created or #target.
+     Rendered to PNGs with headless Chrome: --screenshot --window-size=1440,900. -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Timesheet mockup</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: Inter, ui-sans-serif, system-ui, "Segoe UI", sans-serif; }
+  section { display: none; }
+  section.on { display: flex; }
+  .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+  .b1 { background: #3b82f6; } .b2 { background: #8b5cf6; } .b3 { background: #ef4444; } .b4 { background: #10b981; } .b5 { background: #f59e0b; }
+  .hatch { background: repeating-linear-gradient(45deg, #f1f5f9 0 6px, #e2e8f0 6px 12px); }
+</style>
+</head>
+<body class="bg-slate-100 text-slate-900">
+
+<!-- shared pieces are copied per screen so each PNG stands alone -->
+<template id="side">
+  <aside class="flex h-full w-[240px] shrink-0 flex-col border-r border-slate-200 bg-white px-3 py-4">
+    <div class="mb-4 flex items-center gap-2 px-2"><img src="../../../src-tauri/icons/64x64.png" class="h-7 w-7" alt=""><span class="text-[17px] font-semibold">Sheets Ecosystem Map</span></div>
+    <p class="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Map</p>
+    <div class="flex justify-between rounded-lg px-3 py-2 text-[15px]">Overview<span class="text-xs text-slate-400">canvas + layers</span></div>
+    <div class="mb-3 flex justify-between rounded-lg px-3 py-2 text-[15px]">Journey<span class="text-xs text-slate-400">how data travels</span></div>
+    <p class="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Docs</p>
+    <div class="flex justify-between rounded-lg px-3 py-2 text-[15px]">Catalog<span class="text-xs text-slate-400">16</span></div>
+    <div class="mb-3 rounded-lg px-3 py-2 text-[15px]">Detail</div>
+    <p class="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Work</p>
+    <div class="mb-3 flex justify-between rounded-lg border-l-4 border-blue-600 bg-slate-100 px-3 py-2 text-[15px] font-semibold">Tickets &amp; projects<span class="text-xs font-normal text-red-600">5 · 1!</span></div>
+    <p class="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Workflows</p>
+    <div class="flex justify-between rounded-lg px-3 py-2 text-[15px]">Business flows<span class="text-xs text-slate-400">2</span></div>
+  </aside>
+</template>
+
+<template id="head">
+  <div class="mb-4 flex items-center gap-3">
+    <h1 class="text-xl font-semibold">Work</h1>
+    <div class="flex overflow-hidden rounded-lg border border-slate-300 bg-white text-sm">
+      <span class="px-3 py-1">Board</span><span class="border-l border-slate-300 px-3 py-1">Table</span><span class="border-l border-slate-300 px-3 py-1">Report</span>
+      <span class="border-l border-slate-300 bg-blue-600 px-3 py-1 font-semibold text-white">Timesheet <span class="ml-1 rounded bg-white/25 px-1 text-[10px] uppercase">new</span></span>
+    </div>
+    <select class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm"><option>All types</option></select>
+    <span class="ml-auto flex items-center gap-1.5 text-sm text-slate-500">Target 7 h Mon–Fri <span class="rounded-md border border-slate-300 bg-white px-2 py-1">⚙</span></span>
+  </div>
+</template>
+
+<!-- ============ 1. WEEK ============ -->
+<section id="week" class="h-[900px] w-[1440px]">
+  <div data-side></div>
+  <main class="flex-1 px-6 py-5">
+    <div data-head></div>
+
+    <div class="mb-3 flex items-center gap-2">
+      <button class="rounded-lg border border-slate-300 bg-white px-2.5 py-1">◀</button>
+      <button class="rounded-lg border border-slate-300 bg-white px-3 py-1 text-sm">Today</button>
+      <button class="rounded-lg border border-slate-300 bg-white px-2.5 py-1">▶</button>
+      <h2 class="ml-2 text-lg font-semibold">Week of 7 – 13 Dec 2026</h2>
+      <span class="ml-auto text-sm text-slate-600"><b class="text-slate-900">11.75 h</b> of 35 h this week</span>
+    </div>
+
+    <div class="rounded-xl border border-slate-200 bg-white">
+      <!-- timeline header -->
+      <div class="grid grid-cols-[150px_1fr_120px] items-end border-b border-slate-200 px-4 pb-1 pt-2 text-[11px] text-slate-400">
+        <span></span>
+        <div class="relative h-4"><span class="absolute left-0">08:00</span><span class="absolute left-[20%]">10:00</span><span class="absolute left-[40%]">12:00</span><span class="absolute left-[60%]">14:00</span><span class="absolute left-[80%]">16:00</span><span class="absolute right-0">18:00</span></div>
+        <span class="text-right">hours / target</span>
+      </div>
+
+      <!-- Monday -->
+      <div class="grid grid-cols-[150px_1fr_120px] items-center border-b border-slate-100 px-4 py-2.5">
+        <span class="text-sm"><b>Mon</b> 7 Dec</span>
+        <div class="relative h-5 rounded bg-slate-50">
+          <div class="b1 absolute h-5 rounded-sm" style="left:5%;width:15%"></div>
+          <div class="b2 absolute h-5 rounded-sm" style="left:20%;width:17.5%"></div>
+          <div class="b4 absolute h-5 rounded-sm" style="left:45%;width:20%"></div>
+          <div class="b3 absolute h-5 rounded-sm" style="left:65%;width:10%"></div>
+        </div>
+        <span class="text-right text-sm"><b class="text-emerald-700">7.25</b> / 7 h <span class="text-emerald-600">✓</span></span>
+      </div>
+
+      <!-- Tuesday expanded -->
+      <div class="border-b border-slate-100 bg-blue-50/40">
+        <div class="grid grid-cols-[150px_1fr_120px] items-center px-4 py-2.5">
+          <span class="text-sm"><span class="mr-1 text-slate-400">▾</span><b>Tue</b> 8 Dec <span class="ml-1 rounded bg-blue-600 px-1.5 text-[10px] font-semibold uppercase text-white">today</span></span>
+          <div class="relative h-5 rounded bg-slate-50">
+            <div class="b1 absolute h-5 rounded-sm" style="left:10%;width:12.5%"></div>
+            <div class="b2 absolute h-5 rounded-sm" style="left:22.5%;width:12.5%"></div>
+            <div class="hatch absolute h-5 rounded-sm" style="left:35%;width:10%"></div>
+            <div class="b3 absolute h-5 rounded-sm" style="left:45%;width:15%"></div>
+            <div class="b5 absolute h-3 rounded-sm ring-2 ring-amber-500" style="left:55%;width:5%;top:4px"></div>
+          </div>
+          <span class="text-right text-sm"><b class="text-amber-700">4.5</b> / 7 h <span class="text-amber-600">−2.5</span></span>
+        </div>
+
+        <ul class="relative z-10 mx-4 mb-3 rounded-lg border border-slate-200 bg-white text-sm">
+          <li class="grid grid-cols-[120px_140px_1fr_1fr_60px_60px] items-center gap-3 border-b border-slate-100 px-3 py-2">
+            <span class="mono">09:00–10:15</span><span class="mono text-xs text-slate-500"><span class="b1 mr-1 inline-block h-2 w-2 rounded-full"></span>T20261113.001</span><span class="font-medium">Automate headcount copy</span><span class="text-slate-500">Mapped the payroll columns</span><span class="text-right">1.25 h</span><span class="text-right text-slate-400">✎ ⋯</span>
+          </li>
+          <li class="grid grid-cols-[120px_140px_1fr_1fr_60px_60px] items-center gap-3 border-b border-slate-100 px-3 py-2">
+            <span class="mono">10:15–11:30</span><span class="mono text-xs text-slate-500"><span class="b2 mr-1 inline-block h-2 w-2 rounded-full"></span>P20261115.001</span><span class="font-medium">Rebuild Orders import</span><span class="text-slate-500">Import dry run</span><span class="text-right">1.25 h</span><span class="text-right text-slate-400">✎ ⋯</span>
+          </li>
+          <li class="grid grid-cols-[120px_1fr_auto] items-center gap-3 border-b border-slate-100 bg-slate-50 px-3 py-1.5 text-slate-400">
+            <span class="mono">11:30–12:30</span><span class="italic">1 h unlogged</span><button class="rounded border border-dashed border-slate-300 px-2 py-0.5 text-xs text-slate-500">+ fill this gap</button>
+          </li>
+          <li class="grid grid-cols-[120px_140px_1fr_1fr_60px_60px] items-center gap-3 border-b border-slate-100 px-3 py-2">
+            <span class="mono">12:30–14:00</span><span class="mono text-xs text-slate-500"><span class="b3 mr-1 inline-block h-2 w-2 rounded-full"></span>T20261112.001</span><span class="font-medium">Fix CRM sync failures</span><span class="text-slate-500">Call with vendor</span><span class="text-right">1.5 h</span><span class="text-right text-slate-400">✎ ⋯</span>
+          </li>
+          <li class="grid grid-cols-[120px_140px_1fr_1fr_60px_60px] items-center gap-3 border-b border-slate-100 bg-amber-50 px-3 py-2">
+            <span class="mono">13:30–14:00</span><span class="mono text-xs text-slate-500"><span class="b5 mr-1 inline-block h-2 w-2 rounded-full"></span>T20261115.001</span><span class="font-medium">Slack reminders for new starters</span><span class="text-amber-800">⚠ overlaps 12:30–14:00 (allowed)</span><span class="text-right">0.5 h</span><span class="text-right text-slate-400">✎ ⋯</span>
+          </li>
+          <!-- add row -->
+          <li class="grid grid-cols-[120px_1fr_auto] items-center gap-3 px-3 py-2">
+            <span class="mono flex gap-1"><input class="w-[52px] rounded border border-blue-400 px-1 py-0.5 text-xs" value="14:00"><input class="w-[52px] rounded border border-slate-300 px-1 py-0.5 text-xs" value="15:00"></span>
+            <div class="relative">
+              <input class="w-full rounded-lg border border-blue-500 px-2 py-1 text-sm outline-none ring-2 ring-blue-100" value="orders">
+              <div class="absolute left-0 top-9 z-10 w-[420px] rounded-lg border border-slate-200 bg-white py-1 text-sm shadow-lg">
+                <div class="bg-blue-50 px-3 py-1.5"><span class="mono mr-2 text-xs text-slate-500">P20261115.001</span><b>Rebuild <u>Orders</u> import</b> <span class="text-xs text-slate-400">in progress</span></div>
+                <div class="px-3 py-1.5"><span class="mono mr-2 text-xs text-slate-500">T20261203.002</span>Fix <u>orders</u> date format <span class="text-xs text-slate-400">to do</span></div>
+                <div class="border-t border-slate-100 px-3 py-1 text-xs text-slate-500"><label><input type="checkbox"> show done</label></div>
+              </div>
+            </div>
+            <button class="rounded-lg bg-blue-600 px-3 py-1 text-sm font-semibold text-white">Add block</button>
+          </li>
+        </ul>
+      </div>
+
+      <!-- rest of week -->
+      <div class="grid grid-cols-[150px_1fr_120px] items-center border-b border-slate-100 px-4 py-2.5 text-slate-400">
+        <span class="text-sm"><b>Wed</b> 9 Dec</span><div class="h-5 rounded bg-slate-50"></div><span class="text-right text-sm">— / 7 h</span>
+      </div>
+      <div class="grid grid-cols-[150px_1fr_120px] items-center border-b border-slate-100 px-4 py-2.5 text-slate-400">
+        <span class="text-sm"><b>Thu</b> 10 Dec</span><div class="h-5 rounded bg-slate-50"></div><span class="text-right text-sm">— / 7 h</span>
+      </div>
+      <div class="grid grid-cols-[150px_1fr_120px] items-center border-b border-slate-100 px-4 py-2.5 text-slate-400">
+        <span class="text-sm"><b>Fri</b> 11 Dec</span><div class="h-5 rounded bg-slate-50"></div><span class="text-right text-sm">— / 7 h</span>
+      </div>
+      <div class="grid grid-cols-[150px_1fr_120px] items-center border-b border-slate-100 bg-slate-50/60 px-4 py-2 text-slate-300">
+        <span class="text-sm"><b>Sat</b> 12 Dec</span><div></div><span class="text-right text-xs">no target</span>
+      </div>
+      <div class="grid grid-cols-[150px_1fr_120px] items-center bg-slate-50/60 px-4 py-2 text-slate-300">
+        <span class="text-sm"><b>Sun</b> 13 Dec</span><div></div><span class="text-right text-xs">no target</span>
+      </div>
+    </div>
+    <p class="mt-2 text-xs text-slate-500">Click a day to open it · Click a ticket title to open the ticket · Changes save straight away (Ctrl+Z undoes)</p>
+  </main>
+</section>
+
+<!-- ============ 2. TICKET FORM: time blocks ============ -->
+<section id="form" class="relative h-[900px] w-[1440px]">
+  <div data-side></div>
+  <main class="flex-1 px-6 py-5 opacity-60"><div data-head></div><div class="h-[600px] rounded-xl border border-slate-200 bg-white"></div></main>
+  <div class="absolute inset-0 bg-slate-900/30"></div>
+  <form class="absolute right-0 top-0 h-full w-[460px] overflow-hidden bg-white p-5 shadow-2xl">
+    <div class="mb-1 flex items-center justify-between"><h2 class="text-lg font-semibold"><span class="mono">T20261112.001</span> · Edit</h2><span class="text-xl text-slate-400">×</span></div>
+    <p class="mb-3 text-xs text-slate-500">Created 12 Nov 2026 · <a class="text-blue-700 underline">Change creation date…</a></p>
+    <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-500">Title<input class="mt-0.5 w-full rounded-lg border border-slate-300 px-2 py-1 text-sm font-normal normal-case tracking-normal text-slate-900" value="Fix CRM sync failures"></label>
+    <div class="mb-2 grid grid-cols-2 gap-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
+      <label>Type<select class="mt-0.5 w-full rounded-lg border border-slate-300 px-2 py-1 text-sm font-normal normal-case text-slate-900"><option>Ticket</option></select></label>
+      <label>Status<select class="mt-0.5 w-full rounded-lg border border-slate-300 px-2 py-1 text-sm font-normal normal-case text-slate-900"><option>Blocked</option></select></label>
+    </div>
+    <div class="mb-3 h-20 rounded-lg border border-dashed border-slate-200 p-2 text-xs text-slate-300">… other fields unchanged …</div>
+
+    <div class="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+      <div class="mb-2 flex justify-between text-sm"><b>Time spent</b><b>4.25 h</b></div>
+      <ul class="mb-2 space-y-1 text-sm">
+        <li class="flex items-center gap-2 rounded px-1 py-0.5"><span class="w-20 text-slate-500">Tue 8 Dec</span><span class="mono">12:30–14:00</span><span class="flex-1 truncate text-slate-600">Call with vendor</span><span>1.5 h</span><span class="text-slate-400">✎</span><span class="text-red-700">×</span></li>
+        <!-- editing row -->
+        <li class="rounded-lg border border-blue-300 bg-white p-2">
+          <div class="mb-1.5 flex gap-1.5">
+            <input type="date" class="rounded border border-slate-300 px-1 py-0.5 text-xs" value="2026-12-07">
+            <select class="mono rounded border border-blue-500 px-1 py-0.5 text-xs"><option>13:00</option></select>
+            <span class="self-center text-slate-400">→</span>
+            <select class="mono rounded border border-slate-300 px-1 py-0.5 text-xs"><option>15:00</option></select>
+            <span class="ml-auto self-center text-xs text-slate-500">= 2 h</span>
+          </div>
+          <input class="mb-1.5 w-full rounded border border-slate-300 px-1.5 py-0.5 text-xs" value="Traced failing webhook">
+          <div class="flex items-center gap-1.5 text-xs">
+            <button class="rounded bg-blue-600 px-2 py-0.5 font-semibold text-white">Save</button><button class="rounded border border-slate-300 px-2 py-0.5">Cancel</button>
+            <span class="ml-auto whitespace-nowrap text-slate-500">Move to</span><select class="rounded border border-slate-300 px-1 py-0.5"><option>this ticket</option><option>P20261115.001 · Rebuild Orders import</option></select>
+          </div>
+          <p class="mt-1.5 rounded bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-800">⚠ Overlaps 13:00–14:00 on P20261115.001 (allowed)</p>
+        </li>
+        <li class="flex items-center gap-2 rounded px-1 py-0.5 text-slate-500"><span class="w-20">Fri 20 Nov</span><span class="italic">no times</span><span class="flex-1 truncate">First look at logs</span><span class="text-slate-900">0.75 h</span><span class="text-slate-400">✎</span><span class="text-red-700">×</span></li>
+      </ul>
+      <div class="flex items-center gap-1.5 border-t border-slate-200 pt-2">
+        <input type="date" class="rounded border border-slate-300 px-1 py-0.5 text-xs" value="2026-12-08">
+        <select class="mono rounded border border-slate-300 px-1 py-0.5 text-xs"><option>14:00</option></select><span class="text-slate-400">→</span><select class="mono rounded border border-slate-300 px-1 py-0.5 text-xs"><option>14:45</option></select>
+        <input class="min-w-0 flex-1 rounded border border-slate-300 px-1.5 py-0.5 text-xs" placeholder="What did you do?">
+        <button class="rounded-lg bg-blue-600 px-2 py-0.5 text-xs font-semibold text-white">Log</button>
+      </div>
+      <p class="mt-1 text-[11px] text-slate-400">Times move in 15-minute steps. Start defaults to where your last block today ended.</p>
+    </div>
+  </form>
+</section>
+
+<!-- ============ 3. CHANGE CREATION DATE ============ -->
+<section id="created" class="relative h-[900px] w-[1440px]">
+  <div data-side></div>
+  <main class="flex-1 px-6 py-5 opacity-60"><div data-head></div><div class="h-[600px] rounded-xl border border-slate-200 bg-white"></div></main>
+  <div class="absolute inset-0 flex items-center justify-center bg-slate-900/30">
+    <div class="w-[480px] rounded-xl bg-white p-5 shadow-2xl">
+      <div class="mb-3 flex items-center justify-between"><h2 class="text-lg font-semibold">Change creation date</h2><span class="text-xl text-slate-400">×</span></div>
+      <p class="mb-3 text-sm text-slate-600"><b>Rebuild Orders import</b> (project) was created on the wrong day? The date is part of its ID, so the ID changes too.</p>
+      <label class="mb-3 block text-xs font-semibold uppercase tracking-wider text-slate-500">Created on
+        <input type="date" class="mt-0.5 block w-48 rounded-lg border border-blue-500 px-2 py-1 text-sm font-normal text-slate-900 ring-2 ring-blue-100" value="2026-11-10">
+        <span class="mt-0.5 block text-[11px] font-normal normal-case tracking-normal text-slate-400">Today or earlier</span>
+      </label>
+      <div class="mb-3 rounded-lg border border-blue-200 bg-blue-50 p-2.5 text-sm text-blue-900">
+        ID will become <b class="mono">P20261110.002</b> <span class="text-blue-700">(now <span class="mono">P20261115.001</span>)</span>
+        <ul class="mt-1.5 list-disc pl-5 text-[13px] text-blue-800">
+          <li>3 items in this project will point to the new ID</li>
+          <li>1 workflow step will point to the new ID</li>
+          <li>Searching the old ID still finds it</li>
+          <li>Time logs keep their own dates</li>
+        </ul>
+      </div>
+      <div class="flex gap-2"><button class="rounded-lg bg-blue-600 px-3 py-1 text-sm font-semibold text-white">Change date</button><button class="rounded-lg border border-slate-300 px-3 py-1 text-sm">Cancel</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. GEAR MENU: daily target ============ -->
+<section id="target" class="relative h-[900px] w-[1440px]">
+  <div data-side></div>
+  <main class="relative flex-1 px-6 py-5"><div data-head></div><div class="h-[600px] rounded-xl border border-slate-200 bg-white opacity-50"></div>
+    <div class="absolute right-6 top-[60px] w-[300px] rounded-xl border border-slate-200 bg-white py-1 text-sm shadow-xl">
+      <div class="px-4 py-2 text-slate-600">Check map…</div>
+      <div class="px-4 py-2 text-slate-600">Snapshots…</div>
+      <div class="px-4 py-2 text-slate-600">AI settings…</div>
+      <div class="border-t border-slate-100 bg-blue-50 px-4 py-2.5">
+        <div class="mb-1.5 font-semibold">Daily target</div>
+        <div class="flex items-center gap-2"><input type="number" class="w-16 rounded border border-blue-500 px-1.5 py-0.5" value="7" step="0.25"> h per day</div>
+        <div class="mt-1.5 flex gap-1 text-xs"><span class="rounded bg-blue-600 px-1.5 py-0.5 text-white">Mon</span><span class="rounded bg-blue-600 px-1.5 py-0.5 text-white">Tue</span><span class="rounded bg-blue-600 px-1.5 py-0.5 text-white">Wed</span><span class="rounded bg-blue-600 px-1.5 py-0.5 text-white">Thu</span><span class="rounded bg-blue-600 px-1.5 py-0.5 text-white">Fri</span><span class="rounded border border-slate-300 px-1.5 py-0.5 text-slate-400">Sat</span><span class="rounded border border-slate-300 px-1.5 py-0.5 text-slate-400">Sun</span></div>
+        <p class="mt-1.5 text-[11px] text-slate-400">Remembered in this browser / app</p>
+      </div>
+    </div>
+  </main>
+</section>
+
+<script>
+  const side = document.getElementById('side').innerHTML, head = document.getElementById('head').innerHTML;
+  document.querySelectorAll('[data-side]').forEach((n) => (n.outerHTML = side));
+  document.querySelectorAll('[data-head]').forEach((n) => (n.outerHTML = head));
+  const show = () => { const id = (location.hash || '#week').slice(1); document.querySelectorAll('section').forEach((s) => s.classList.toggle('on', s.id === id)); };
+  addEventListener('hashchange', show); show();
+</script>
+</body>
+</html>

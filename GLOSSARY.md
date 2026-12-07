@@ -64,6 +64,22 @@ _Avoid_: Table, class
 The Card or Department a Ticket is about.
 _Avoid_: Linked to
 
+**Time block**:
+A stretch of time logged against one Ticket: a date, a start and end time in 15-minute steps, and an optional note. Older logs with only hours have no times and show "no times".
+_Avoid_: Time entry, time log
+
+**Timesheet**:
+The week view of the Tickets tab (Monday to Sunday) that lists each day's Time blocks in time order, against the Daily target.
+_Avoid_: Time report, calendar
+
+**Daily target**:
+The hours to log each day, set in the gear menu (7 hours and Monday to Friday by default). It is kept in the browser or app, not in the map.
+_Avoid_: Quota, goal
+
+**Creation date**:
+The date a Ticket was created, which is the date part of its ID (`T20261208.001` was created on 8 Dec 2026). Changing it gives the Ticket the next free number on that day, and the old ID is kept so searching for it still finds the Ticket.
+_Avoid_: Created on, date
+
 ## Storage
 
 **Entry**:

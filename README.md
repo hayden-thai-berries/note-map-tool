@@ -116,13 +116,33 @@ The Tickets tab shows tickets and projects as a Kanban board (To do, In progress
 - Press New ticket to add one. Click a card or row to edit it in the drawer beside the list. Set the status with the buttons in the drawer; Blocked asks what it is waiting on, and that text shows on the card.
 - Board: drag a card to another column to move it.
 - Table: grouped by department, with the status changeable in place from the dropdown in each row.
-- Time: open a ticket and use "Time spent" to log hours (for example 1.5) with an optional note. Each entry is dated and can be removed. The total shows on the card and in the table's Time column.
+- Time: open a ticket and use "Time spent" to log time blocks (see **Tickets and time** below). The total shows on the card and in the table's Time column.
 - Filter by type, owner, open only, or search the text.
 - On the Map tab, linked cards and departments show a small badge with the number of open tickets. Tap a card to see its tickets and jump to them.
 - To create a ticket from the map, tap a sheet or app, type a title in "Add a ticket to ..." and press Add. It is saved as a To do ticket linked to that card. Press More... to add the owner, link and notes in the Tickets tab first.
 - A ticket linked to something that is no longer on the map shows "unlinked" and a warning under the map.
 - Tickets are saved with the rest of the map in `sheets-map.db` (table `tickets`). The old `maps/<map>.tickets.json` files are only read, by **Import legacy map…**.
 - `maps/work.tickets.json` is private and not tracked by git. `maps/demo.tickets.json` is the example, shown with `?map=demo.md`.
+
+## Tickets and time
+
+![Timesheet week view](docs/screenshots/timesheet-week.png)
+
+- **Time blocks.** Time is logged as blocks: a date, a start and end time in 15-minute steps (09:00–10:15 = 1.25 h), and an optional note.
+  - In a ticket's "Time spent" you can add a block for any date, edit one (✎), move it to another ticket ("Move to"), or delete it (×, then "Yes, delete").
+  - A block that overlaps another one gets a warning but is allowed.
+  - Time edits save straight away. Ctrl+Z (Cmd+Z) undoes them.
+  - Entries logged before this change have hours only. They still count everywhere and show "no times"; editing one lets you add times.
+  - The database file is upgraded automatically the first time the new version opens it, after a backup in `backups/` (`pre-migrate-…`).
+- **Timesheet.** On the Tickets tab, Timesheet sits beside Board, Table and Report. It shows one week, Monday to Sunday. Use ◀ ▶ to move between weeks and Today to return.
+  - Each day shows its hours against the daily target and a coloured time strip. Opening a day lists its blocks in time order, with unlogged gaps ("+ fill this gap") and overlaps flagged.
+  - "+ Add block" at the bottom of an open day: pick a start, end and ticket. Search by ID or title; done tickets appear only with "Show done". Click a ticket title to open it.
+  - The Timesheet follows the Tickets filters (type, owner, project, …) and counts done tickets too.
+- **Daily target.** Set it in the gear menu (⚙ → "Daily target"): hours per day (default 7) and which days have a target (default Mon–Fri). It is remembered in this browser or app, not in the map.
+- **Creation date.** A ticket's ID contains the date it was created: `T20261208.001` is ticket 001, created on 8 Dec 2026. In the ticket form, under the "Created 8 Dec 2026 · Change creation date…" heading, choose another date. The dialog shows the new ID before you confirm.
+  - The ticket gets the next free number on that day. Items in a project and flow steps that point at it follow the new ID.
+  - The old ID is kept, so searching for it still finds the ticket. Dates in the future are refused. Time logs keep their own dates.
+  - If the form has unsaved changes, save them first.
 
 ## Files
 

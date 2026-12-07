@@ -6,10 +6,11 @@ import { Btn } from '../components/ui.jsx';
 import TicketForm from '../components/TicketForm.jsx';
 import CreatedDateModal from '../components/modals/CreatedDateModal.jsx';
 import { Summary, Board, Table, BlockedAsk } from '../components/TicketBoard.jsx';
+import Timesheet from '../components/Timesheet.jsx';
 import Report from '../components/Report.jsx';
 
 const sel = 'rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm';
-const remembered = () => { try { const v = localStorage.getItem('tview'); return v === 'table' || v === 'report' ? v : 'board'; } catch { return 'board'; } };
+const remembered = () => { try { const v = localStorage.getItem('tview'); return v === 'table' || v === 'report' || v === 'timesheet' ? v : 'board'; } catch { return 'board'; } };
 
 /* Tickets, projects, change requests and features: a board you can drag across, or a table, both editable in place, plus the full form. */
 export default function Work() {
@@ -31,18 +32,18 @@ export default function Work() {
     <div className="p-5">
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Btn primary onClick={() => setForm({ id: null })}>New ticket</Btn>
-        <div className="flex overflow-hidden rounded-lg border border-slate-300" role="group" aria-label="View">{tab('board', 'Board')}{tab('table', 'Table')}{tab('report', 'Report')}</div>
+        <div className="flex overflow-hidden rounded-lg border border-slate-300" role="group" aria-label="View">{tab('board', 'Board')}{tab('table', 'Table')}{tab('report', 'Report')}{tab('timesheet', 'Timesheet')}</div>
         <select aria-label="Type" className={sel} value={f.type} onChange={set('type')}><option value="">All types</option><option value="ticket">Tickets</option><option value="project">Projects</option><option value="change">Change requests</option><option value="feature">Features</option></select>
         <select aria-label="Owner filter" className={sel} value={f.owner} onChange={set('owner')}><option value="">Everyone</option>{owners.map((x) => <option key={x}>{x}</option>)}</select>
         <select aria-label="Priority filter" className={sel} value={f.priority} onChange={set('priority')}><option value="">All priorities</option><option value="urgent">Urgent</option><option value="high">High</option><option value="normal">Normal</option><option value="low">Low</option></select>
         <select aria-label="Department filter" className={sel} value={f.dept} onChange={set('dept')}><option value="">All departments</option>{depts.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select>
         <select aria-label="Project filter" className={`${sel} max-w-48`} value={f.project} onChange={set('project')}><option value="">All projects</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</select>
-        <label className={`flex items-center gap-1.5 text-sm ${view === 'report' ? 'text-slate-400' : ''}`} title={view === 'report' ? 'The report always counts done tickets' : undefined}><input type="checkbox" checked={f.open} disabled={view === 'report'} onChange={set('open')} />Open only</label>
+        <label className={`flex items-center gap-1.5 text-sm ${view === 'report' || view === 'timesheet' ? 'text-slate-400' : ''}`} title={view === 'report' || view === 'timesheet' ? 'The report and the timesheet always count done tickets' : undefined}><input type="checkbox" checked={f.open} disabled={view === 'report' || view === 'timesheet'} onChange={set('open')} />Open only</label>
         <input aria-label="Search tickets" type="search" className={`${sel} w-56`} placeholder="Search tickets" value={f.q} onChange={set('q')} />
-        <span className="ml-auto text-sm text-slate-500">{(view === 'report' ? reportList : list).length} of {items.length}</span>
+        <span className="ml-auto text-sm text-slate-500">{(view === 'report' || view === 'timesheet' ? reportList : list).length} of {items.length}</span>
       </div>
-      {view !== 'report' && <Summary items={items} onOpen={(id) => setForm({ id })} />}
-      {view === 'report' ? <Report d={d} list={reportList} onOpen={(id) => setForm({ id })} /> : view === 'board' ? <Board d={d} list={list} quick={quick} onMove={onMove} onOpen={(id) => setForm({ id })} onAdd={onAdd} /> : <Table d={d} list={list} quick={quick} onMove={onMove} onOpen={(id) => setForm({ id })} />}
+      {view !== 'report' && view !== 'timesheet' && <Summary items={items} onOpen={(id) => setForm({ id })} />}
+      {view === 'timesheet' ? <Timesheet d={d} list={reportList} onOpen={(id) => setForm({ id })} /> : view === 'report' ? <Report d={d} list={reportList} onOpen={(id) => setForm({ id })} /> : view === 'board' ? <Board d={d} list={list} quick={quick} onMove={onMove} onOpen={(id) => setForm({ id })} onAdd={onAdd} /> : <Table d={d} list={list} quick={quick} onMove={onMove} onOpen={(id) => setForm({ id })} />}
       {ask && <BlockedAsk ticket={ask} onDone={(reason) => { if (reason !== null) apply((x) => moveTicket(x, ask.id, 'blocked', reason)); setAsk(null); }} />}
       {form && !dateFor && <TicketForm key={form.id || `new:${form.preset?.type || ''}`} id={form.id} preset={form.preset} onOpen={(id, preset) => setForm({ id, preset })} onChangeDate={setDateFor} onClose={() => setForm(null)} />}
       {dateFor && <CreatedDateModal id={dateFor} onClose={() => setDateFor(null)} onDone={(id) => { setDateFor(null); setForm({ id }); }} />}
