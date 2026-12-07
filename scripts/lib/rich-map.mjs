@@ -14,7 +14,7 @@ export function richMap() {
   const s3 = O.addSheet(d, { name: 'Old', departmentId: dep, sectionId: sec }), s4 = O.addSheet(d, { name: 'Gone too', departmentId: dep, sectionId: sec });
   const a1 = O.addSheet(d, { kind: 'app', name: 'ERP' }), a2 = O.addSheet(d, { kind: 'app', name: 'Old app' });
   O.updateSheet(d, s1, { type: 'excel', owner: 'Ann', details: ['a', 'b'], crit: 'high', url: 'https://x.test', note: 'n' });
-  d.sheets.find((x) => x.id === s2).usedBy = ['Legacy'];
+  O.updateSheet(d, s2, { usedBy: [dep2] });   // Used by: another Department that works in it (ids, never the owner)
   O.addDoc(d, s1, { label: 'Spec', url: 'https://doc.test/1' }); O.addDoc(d, s1, { url: 'https://doc.test/2' });
   O.addLink(d, { fromId: s1, toId: s2, label: 'feeds' }); O.addLink(d, { fromId: s2, toId: a1 }); const lk = O.addLink(d, { fromId: s1, toId: s3, label: 'x' }); O.addLink(d, { fromId: s4, toId: a1 });
   d.links.push({ id: 'l_name', fromName: 'Somebody', toId: s1, label: '', sort: 99999999 });
