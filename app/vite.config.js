@@ -6,5 +6,7 @@ export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss()],
   server: { port: 5174 },
+  preview: { port: 4173, strictPort: true },
+  optimizeDeps: { exclude: ['@sqlite.org/sqlite-wasm'] },
   build: { outDir: 'dist' },
 });

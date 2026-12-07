@@ -9,6 +9,7 @@
     "preview": "vite preview --host localhost"
   },
   "dependencies": {
+    "@sqlite.org/sqlite-wasm": "3.54.1-build1",
     "@supabase/supabase-js": "2.119.2",
     "@xyflow/react": "^13.0.2",
     "react": "^19.3.1",

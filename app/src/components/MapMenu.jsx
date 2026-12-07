@@ -22,12 +22,13 @@ export default function MapMenu() {
     const text = await dataFileText(name); if (text == null) return;
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = `${name}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
-  const native = platform().name === 'native', [folder, setFolder] = useState(null);
-  useEffect(() => { if (native && shown) platform().folder.get().then(setFolder).catch(() => {}); }, [native, shown]);
+  const native = platform().name === 'native', web = platform().name === 'web', [folder, setFolder] = useState(null), [backup, setBackup] = useState(null);
+  useEffect(() => { if ((native || web) && shown) platform().folder.get().then(setFolder).catch(() => {}); }, [native, web, shown]);
+  useEffect(() => { if (web && shown) platform().lastBackup().then(setBackup).catch(() => {}); }, [web, shown]);
   const changeFolder = async () => {
     setShown(false);
-    if (isDirty() && !window.confirm('You have unsaved changes in this map. Change the Map folder and lose them?')) return;
-    const r = await platform().folder.choose().catch(() => null); if (r) location.reload();
+    if (isDirty() && !window.confirm('You have unsaved changes in this map. Change the folder and lose them?')) return;
+    const r = await platform().folder.choose(web ? { change: true } : undefined).catch(() => null); if (r) location.reload();
   };
   const item = 'flex w-full items-center justify-between gap-3 rounded-md px-2 py-1.5 text-left text-sm hover:bg-slate-100';
   return (
@@ -40,10 +41,12 @@ export default function MapMenu() {
         {n > 0 && <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-red-600 px-1 text-[10px] font-semibold leading-none text-white">{n}</span>}
       </button>
       {shown && (
-        <div role="menu" className="absolute right-0 top-8 z-30 w-48 rounded-lg border border-slate-200 bg-white p-1 shadow-lg">
+        <div role="menu" className="absolute right-0 top-8 z-30 w-56 rounded-lg border border-slate-200 bg-white p-1 shadow-lg">
           <button type="button" role="menuitem" className={item} onClick={() => go('check')}>Check map…{n > 0 && <span className="rounded-full bg-red-100 px-1.5 text-xs font-semibold text-red-700">{n}</span>}</button>
           <button type="button" role="menuitem" className={item} onClick={() => go('snapshots')}>Snapshots…</button>
           {!native && <button type="button" role="menuitem" className={item} onClick={download}>Download data file</button>}
+          {web && <button type="button" role="menuitem" className={item} onClick={changeFolder} title={folder || ''}>Change Data folder…<span className="max-w-16 truncate text-xs text-slate-400">{folder || ''}</span></button>}
+          {web && <div className="px-2 py-1 text-xs text-slate-500" aria-label="Last backup">Last backup: {backup ? backup.toLocaleString() : 'none yet'}</div>}
           {native && <button type="button" role="menuitem" className={item} onClick={changeFolder} title={folder || ''}>Map folder…<span className="max-w-24 truncate text-xs text-slate-400">{folder ? folder.split('/').pop() : ''}</span></button>}
           <button type="button" role="menuitem" className={item} onClick={() => go('ai')}>AI settings…</button>
         </div>
