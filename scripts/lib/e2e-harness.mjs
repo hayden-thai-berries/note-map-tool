@@ -6,7 +6,9 @@ const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/M
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* web: true serves only the built app as static files (no server), so the app runs on browser storage */
-export async function harness({ files = [], data = {}, web = false } = {}) {
+/* testDirectory: true (with web) makes the app use the browser's private OPFS folder as its Data folder instead of the picker
+ * (window.__sheetsMapTestDirectory, read by app/src/lib/platform/web.js), so headless Chrome can run the real folder code. */
+export async function harness({ files = [], data = {}, web = false, testDirectory = false, noPicker = false } = {}) {
   const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), 'sheets-map-e2e-')), procs = [];
   fs.mkdirSync(path.join(sandbox, 'maps')); fs.mkdirSync(path.join(sandbox, 'data'));
   for (const f of files) fs.copyFileSync(path.join(root, 'maps', f), path.join(sandbox, 'maps', f));
@@ -23,6 +25,8 @@ export async function harness({ files = [], data = {}, web = false } = {}) {
   const send = (method, params = {}) => new Promise((res, rej) => { const n = ++id, t = setTimeout(() => rej(new Error('the browser did not answer ' + method + ' in 15 s')), 15000); wait.set(n, (d) => { clearTimeout(t); res(d); }); ws.send(JSON.stringify({ id: n, method, params })); });
   await send('Runtime.enable');
   await send('Page.enable');
+  const pre = (testDirectory ? 'window.__sheetsMapTestDirectory = true;' : '') + (noPicker ? 'delete window.showDirectoryPicker;' : '');
+  if (pre) await send('Page.addScriptToEvaluateOnNewDocument', { source: pre });
   if (!web) await send('Page.addScriptToEvaluateOnNewDocument', { source: fs.readFileSync(path.join(root, 'scripts/lib/test-platform.js'), 'utf8') });
   const js = async (expr) => { const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }); if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description?.split('\n')[0] || r.result.exceptionDetails.text); return r.result.result.value; };
   const until = async (expr, what, ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { try { if (await js(expr)) return true; } catch {} await sleep(150); } throw new Error('timed out waiting for ' + what + ' | page says: ' + JSON.stringify(await js('document.body.innerText.slice(0, 260)').catch(() => '?')) + ' | errors: ' + errors.slice(0, 2).join(' ; ')); };
@@ -82,6 +86,20 @@ export async function harness({ files = [], data = {}, web = false } = {}) {
       await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pts(from) });
       for (let i = 1; i <= steps; i++) { await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pts(from + (to - from) * i / steps) }); await sleep(16); }
       await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    },
+    /* a second tab in the same browser profile: { js, until, close } (the same test hooks are injected) */
+    openTab: async (u) => {
+      const t = await (await fetch(`http://127.0.0.1:${CDP}/json/new?about:blank`, { method: 'PUT' })).json();
+      const w = new WebSocket(t.webSocketDebuggerUrl); await new Promise((r) => (w.onopen = r));
+      let n = 0; const pend = new Map();
+      w.onmessage = (m) => { const d = JSON.parse(m.data); pend.get(d.id)?.(d); };
+      const tx = (method, params = {}) => new Promise((res) => { const i = ++n; pend.set(i, res); w.send(JSON.stringify({ id: i, method, params })); });
+      await tx('Runtime.enable'); await tx('Page.enable');
+      if (pre) await tx('Page.addScriptToEvaluateOnNewDocument', { source: pre });
+      await tx('Page.navigate', { url: u }); await sleep(900);
+      const tjs = async (expr) => { const r = await tx('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }); if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description?.split('\n')[0] || r.result.exceptionDetails.text); return r.result.result.value; };
+      const tuntil = async (expr, what, ms = 8000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (await tjs(expr)) return true; } catch {} await sleep(150); } throw new Error('tab 2: timed out waiting for ' + what); };
+      return { js: tjs, until: tuntil, close: async () => { w.close(); await fetch(`http://127.0.0.1:${CDP}/json/close/${t.id}`); } };
     },
     finish: () => { procs.forEach((p) => p.kill()); server.close(); },
   };

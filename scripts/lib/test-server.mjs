@@ -3,7 +3,7 @@
 // The folder layout is the Map folder's (data/<name>.json, data/.history/<name>.json/<snapshots>, data/.ai.json stands in for the keychain).
 // It is not shipped and is never used with real maps. Mirrors src-tauri/src/store.rs and ai.rs.
 import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http'; import crypto from 'node:crypto';
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png' };
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.wasm': 'application/wasm' };
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 const NAME = /^[\w-][\w.-]*$/, LISTS = ['departments', 'sheets', 'links', 'flows', 'removed'];
 const stamp = () => { const d = new Date(), p = (n, w = 2) => String(n).padStart(w, '0'); return `${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}T${p(d.getUTCHours())}${p(d.getUTCMinutes())}${p(d.getUTCSeconds())}${p(d.getUTCMilliseconds(), 3)}${p(process.hrtime()[1] % 1e6, 6)}`; };
