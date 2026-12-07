@@ -13,7 +13,7 @@ export async function freshStore() {
   const { migrate } = await lib('store/migrations.js');
   const db = openNode(null); migrate(db);
   // store.js arrives in ticket 02; until then tests that only need the database still work
-  const { openStore } = await lib('store/store.js').catch(() => ({}));
+  const { openStore } = await lib('store/store.js').catch((e) => { if (e.code === 'ERR_MODULE_NOT_FOUND') return {}; throw e; });
   return { db, st: openStore ? openStore(db) : null };
 }
 

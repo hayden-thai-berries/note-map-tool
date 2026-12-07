@@ -16,3 +16,8 @@
 - [ ] A save with the same Data file returns `{ ok, hash, unchanged: true }` and runs no write statement
 - [ ] A save that changes one field of one Card changes only that row and `maps` (assert with `total_changes()`)
 - [ ] Map names checked with `validName` as today
+
+## Notes from ticket 01
+
+- `flow_steps.standalone` is `INTEGER` 0/1 in SQLite: map `true`/`false` <-> 1/0 both ways, and keep absent as `NULL`.
+- The free-canvas rule (a step on a free-canvas Flow needs `x`, `y`, `w`, `h`, and a minimum size) is NOT a table constraint. The store must check it before writing; the error text must contain "free canvas" (as `save_map` did in Postgres).
