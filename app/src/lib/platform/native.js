@@ -23,10 +23,13 @@ const ai = {
   configure: ({ provider, key, model }) => call('ai_set_config', { provider, key: key || null, model: model || null }),
   remove: () => call('ai_remove'),
   canConfigure: true,
+  /* what this OS calls the place the key is kept ("macOS Keychain", "Windows Credential Manager"); filled in by nativePlatform */
+  keyStoreLabel: 'system keychain',
 };
 
 export async function nativePlatform() {
   const imported = await call('import_legacy_ai').catch(() => false);
+  const keyStoreLabel = await call('ai_key_store_label').catch(() => ai.keyStoreLabel);
   let data = null, path = null;
   const { storage, importing, lastBackup } = dataApi({ getData: () => data });
 
@@ -52,7 +55,7 @@ export async function nativePlatform() {
   };
 
   return {
-    name: 'native', storage, ai, folder, ...importing, lastBackup,
+    name: 'native', storage, ai: { ...ai, keyStoreLabel }, folder, ...importing, lastBackup,
     /* old .json Data files in the Data folder, for Import existing maps; the Rust command only reads them */
     readOldStorage: async () => (await call('folder_legacy_maps')).map(({ name, text }) => {
       let d = null; try { d = JSON.parse(text); } catch { /* reported as a failed import */ }
@@ -61,7 +64,7 @@ export async function nativePlatform() {
     oldStorageLabel: 'the .json files in your Data folder',
     /* write unsaved database changes now (the window is about to close) */
     flush: async () => (data ? data.flush() : { ok: true, wrote: false }),
-    startupNotice: imported ? 'Your AI key was moved into the macOS keychain and the old .ai.json file was deleted.' : null,
+    startupNotice: imported ? `Your AI key was moved into the ${keyStoreLabel} and the old .ai.json file was deleted.` : null,
   };
 }
 

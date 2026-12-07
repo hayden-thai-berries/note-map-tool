@@ -19,7 +19,16 @@ pub fn valid_name(name: &str) -> bool {
     matches!(chars.next(), Some(c) if c.is_ascii_alphanumeric() || c == '_' || c == '-')
         && name.len() <= 100
         && !name.contains("..")
+        && !name.ends_with('.') // Windows drops a trailing dot, so two names would be one file
+        && !reserved_on_windows(name)
         && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-' || c == '.')
+}
+
+/// Windows device names (`CON`, `NUL`, `COM1`…) cannot be files there, with or without an extension.
+fn reserved_on_windows(name: &str) -> bool {
+    let stem = name.split('.').next().unwrap_or("").to_ascii_uppercase();
+    matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || (stem.len() == 4 && (stem.starts_with("COM") || stem.starts_with("LPT")) && matches!(stem.as_bytes()[3], b'1'..=b'9'))
 }
 
 /// `sheets-map.db` or `backups/<plain name>`, resolved against the Data folder. Anything else is an error.
@@ -146,7 +155,11 @@ mod tests {
     fn paths_outside_the_data_folder_are_refused_by_every_command() {
         let d = tempdir().unwrap();
         let bad = ["../x", "/etc/passwd", "backups/../../x", "backups/../x.db", "other.db", "", "backups", "backups/", "backups/a/b.db",
-                   "backups\\x.db", "backups/.hidden", "./sheets-map.db", "sheets-map.db/", "C:\\x.db", "sheets-map.db.tmp", "backups//x.db", "..", "backups/.."];
+                   "backups\\x.db", "backups/.hidden", "./sheets-map.db", "sheets-map.db/", "C:\\x.db", "sheets-map.db.tmp", "backups//x.db", "..", "backups/..",
+                   // Windows shapes: backslashes, drive letters, UNC paths, device names, alternate streams, trailing dots
+                   "backups\\..\\..\\x", "backups/..\\..\\x", "C:\\x", "C:x", "c:/x", "\\\\server\\x", "//server/x", "\\\\?\\C:\\x",
+                   "\\sheets-map.db", "/sheets-map.db", "backups/C:x.db", "backups/x.db:stream", "backups/CON", "backups/nul.db", "backups/Com1.db",
+                   "backups/lpt9", "backups/x.", "sheets-map.db\\", "sheets-map.db "];
         for p in bad {
             assert!(resolve(d.path(), p).is_err(), "{p}");
             assert!(read(d.path(), p).is_err(), "{p}");
@@ -171,6 +184,12 @@ mod tests {
         fs::create_dir_all(d.path().join("backups").join("blocked.db")).unwrap();
         assert!(write(d.path(), "backups/blocked.db", b"x").is_err());
         assert!(d.path().join("backups").join("blocked.db").is_dir() && !d.path().join("backups").join("blocked.db.tmp").exists());
+    }
+
+    #[test]
+    fn windows_device_names_are_refused_but_look_alikes_are_fine() {
+        for n in ["CON", "con.db", "Prn", "AUX.txt", "NUL", "COM1", "lpt9.db", "x."] { assert!(!valid_name(n), "{n}"); }
+        for n in ["console.db", "com10.db", "com0", "lpt", "conx", "a.b.db", "pre-import-1.db"] { assert!(valid_name(n), "{n}"); }
     }
 
     #[test]

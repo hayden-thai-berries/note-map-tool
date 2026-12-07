@@ -15,6 +15,7 @@
     "e2e": "npm --prefix app run build && node scripts/e2e-local.mjs && node scripts/e2e-web.mjs && node scripts/e2e-data-folder.mjs && node scripts/e2e-touch.mjs && node scripts/e2e-from-scratch.mjs && node scripts/e2e-upgrade.mjs && node scripts/e2e-tickets.mjs && node scripts/e2e-map-edit.mjs && node scripts/e2e-flow-canvas.mjs && node scripts/e2e-flow-notes.mjs && node scripts/e2e-flow-shapes.mjs && node scripts/e2e-flow-brief.mjs && node scripts/e2e-flow-map.mjs && node scripts/e2e-flow-export.mjs && node scripts/e2e-flow-free.mjs && node scripts/e2e-flow-free-shapes.mjs && node scripts/e2e-ai-setup.mjs && node scripts/e2e-web-ai.mjs && node scripts/e2e-ai-generate.mjs && node scripts/e2e-ai-chart.mjs && node scripts/e2e-ai-edit.mjs && node scripts/e2e-ai-edit-free.mjs",
     "serve": "npm --prefix app run build && npm --prefix app exec -- vite preview --port 4173 --strictPort",
     "app": "tauri build --bundles app",
+    "app:win": "tauri build --bundles nsis",
     "app:dev": "tauri dev"
   },
   "type": "module"

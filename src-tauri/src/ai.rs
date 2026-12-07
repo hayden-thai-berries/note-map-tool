@@ -23,6 +23,11 @@ pub trait KeyStore {
     fn set(&self, key: &str) -> Result<(), String>;
     fn delete(&self) -> Result<(), String>;
 }
+/// What the OS calls the place the key lives, for the words in the AI settings (from `std::env::consts::OS`, not the user agent).
+pub fn key_store_label_for(os: &str) -> &'static str {
+    match os { "macos" => "macOS Keychain", "windows" => "Windows Credential Manager", _ => "system keychain" }
+}
+pub fn key_store_label() -> &'static str { key_store_label_for(std::env::consts::OS) }
 pub struct Keychain;
 impl Keychain {
     fn entry() -> Result<keyring::Entry, String> { keyring::Entry::new("app.sheetsmap.desktop", "ai-api-key").map_err(|_| "The keychain is not available.".to_string()) }
@@ -132,6 +137,13 @@ mod tests {
     use std::net::TcpListener;
     use std::sync::{Arc, Mutex};
     use tempfile::tempdir;
+
+    #[test]
+    fn the_key_store_is_named_per_os() {
+        assert_eq!(key_store_label_for("macos"), "macOS Keychain");
+        assert_eq!(key_store_label_for("windows"), "Windows Credential Manager");
+        assert_eq!(key_store_label_for("linux"), "system keychain");
+    }
 
     const KEY: &str = "sk-secret-123456";
     #[derive(Default)] struct Mem(RefCell<Option<String>>);

@@ -108,6 +108,10 @@ fn ai_remove(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// The OS's name for where the AI key is kept ("macOS Keychain", "Windows Credential Manager").
+#[tauri::command]
+fn ai_key_store_label() -> &'static str { ai::key_store_label() }
+
 /// What AI settings may show: the provider and whether a key is stored (never the key).
 #[tauri::command]
 fn ai_settings(app: AppHandle) -> serde_json::Value {
@@ -119,7 +123,7 @@ fn ai_settings(app: AppHandle) -> serde_json::Value {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![get_data_folder, choose_data_folder, import_legacy_ai, folder_read, folder_write, folder_list, folder_remove, folder_modified, folder_legacy_maps, ai_status, ai_send, ai_test, ai_set_config, ai_remove, ai_settings])
+        .invoke_handler(tauri::generate_handler![get_data_folder, choose_data_folder, import_legacy_ai, folder_read, folder_write, folder_list, folder_remove, folder_modified, folder_legacy_maps, ai_status, ai_send, ai_test, ai_set_config, ai_remove, ai_settings, ai_key_store_label])
         .run(tauri::generate_context!())
         .expect("error while running the app");
 }

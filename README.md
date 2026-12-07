@@ -33,7 +33,19 @@ Every save first takes a **Snapshot** (newest 20 kept, **Snapshots…** in the g
 
 ### AI settings
 
-Gear menu, **AI settings…**: choose Claude or DeepSeek, paste your key, optionally a model, **Save**, then **Test connection**. The key is stored in the macOS keychain and never shown again; **Remove key** deletes it. If a `.ai.json` file exists in your Map folder (the old way), it is moved into the keychain and deleted the first time the app starts. The app only ever calls the chosen provider's own address. See `docs/AI.md`.
+Gear menu, **AI settings…**: choose Claude or DeepSeek, paste your key, optionally a model, **Save**, then **Test connection**. The key is stored in the macOS Keychain (Windows Credential Manager on Windows) and never shown again; **Remove key** deletes it. If a `.ai.json` file exists in your Map folder (the old way), it is moved into the keychain and deleted the first time the app starts. The app only ever calls the chosen provider's own address. See `docs/AI.md`.
+
+## Windows app
+
+The Windows installer is built by GitHub Actions (workflow `windows`), not on a PC.
+
+1. On GitHub open **Actions**, choose the latest green **windows** run, and download the artifact **sheets-map-windows-installer** (a zip holding `Sheets Map_..._x64-setup.exe`).
+2. Unzip it and run the installer. It is not signed, so Windows SmartScreen shows "Windows protected your PC": click **More info**, then **Run anyway**.
+3. On first launch choose a Data folder. The AI key is kept in Windows Credential Manager, never in the Data folder.
+
+If work IT blocks installing unsigned apps, use the web build instead: `npm install`, `npm --prefix app install`, then `npm run serve` and open the address it prints. It needs only Node and keeps maps in the browser (use **Download data file** to keep a copy). AI is off on the web.
+
+To build it yourself on Windows: `npm run app:win` (needs Rust and Node).
 
 ## Bring in an old map
 

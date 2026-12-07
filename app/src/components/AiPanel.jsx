@@ -3,14 +3,14 @@ import { aiStatus, aiTest, aiNotice } from '../lib/ai.js';
 import { platform } from '../lib/platform/index.js';
 import { btn, quiet } from './modals/Modal.jsx';
 
-/* The AI settings: is it on, which provider, and a Test connection button. The key itself is never shown (it lives in the keychain). */
+/* The AI settings: is it on, which provider, and a Test connection button. The key itself is never shown (it lives in the system keychain: macOS Keychain or Windows Credential Manager). */
 export default function AiPanel({ onClose }) {
   const [st, setSt] = useState(null), [busy, setBusy] = useState(false), [result, setResult] = useState(null);
-  const native = !!platform().ai.canConfigure, [form, setForm] = useState({ provider: 'claude', key: '', model: '' }), [hasKey, setHasKey] = useState(false), [hint, setHint] = useState(null), where = platform().name === 'web' ? 'this computer' : 'keychain', [msg, setMsg] = useState(null);
+  const native = !!platform().ai.canConfigure, [form, setForm] = useState({ provider: 'claude', key: '', model: '' }), [hasKey, setHasKey] = useState(false), [hint, setHint] = useState(null), where = platform().name === 'web' ? 'this computer' : 'keychain', store = platform().ai.keyStoreLabel || 'system keychain', [msg, setMsg] = useState(null);
   const refresh = () => aiStatus().then(setSt);
   useEffect(() => { refresh(); if (native) platform().ai.settings().then((x) => { setHasKey(x.hasKey); setHint(x.keyHint || null); setForm((f) => ({ ...f, provider: x.provider || 'claude', model: x.model || '' })); }); }, []);
   const saveCfg = async () => { setMsg(null); try { await platform().ai.configure(form); setForm((f) => ({ ...f, key: '' })); const x = await platform().ai.settings(); setHasKey(x.hasKey); setHint(x.keyHint || null); setResult(null); await refresh(); setMsg('Saved.'); } catch (e) { setMsg(e.message); } };
-  const removeKey = async () => { if (!window.confirm(`Remove the API key from ${where === 'keychain' ? 'the keychain' : 'this computer'}?`)) return; try { await platform().ai.remove(); setHasKey(false); setHint(null); setResult(null); await refresh(); setMsg('The key was removed.'); } catch (e) { setMsg(e.message); } };
+  const removeKey = async () => { if (!window.confirm(`Remove the API key from ${where === 'keychain' ? `the ${store}` : 'this computer'}?`)) return; try { await platform().ai.remove(); setHasKey(false); setHint(null); setResult(null); await refresh(); setMsg('The key was removed.'); } catch (e) { setMsg(e.message); } };
   const test = async () => { setBusy(true); setResult(null); setResult(await aiTest()); setBusy(false); };
   return (
     <div className="fixed inset-0 z-50 grid place-items-center overflow-auto bg-slate-900/40 p-4" role="presentation">
@@ -20,14 +20,14 @@ export default function AiPanel({ onClose }) {
         {native && st && (
           <form className="mb-4 space-y-2 rounded-lg border border-slate-200 p-3 text-sm" aria-label="AI settings" onSubmit={(e) => { e.preventDefault(); saveCfg(); }}>
             <label className="block">Provider<select aria-label="Provider" className="mt-0.5 w-full rounded-lg border border-slate-300 bg-white px-2 py-1" value={form.provider} onChange={(e) => setForm({ ...form, provider: e.target.value })}><option value="claude">Claude</option><option value="deepseek">DeepSeek</option></select></label>
-            <label className="block">API key<input aria-label="API key" type="password" autoComplete="off" className="mt-0.5 w-full rounded-lg border border-slate-300 px-2 py-1" placeholder={hasKey ? `A key is stored ${where === 'keychain' ? 'in the keychain' : 'on this computer'}${hint ? ` (…${hint})` : ''}. Leave empty to keep it.` : 'Paste your key'} value={form.key} onChange={(e) => setForm({ ...form, key: e.target.value })} /></label>
+            <label className="block">API key<input aria-label="API key" type="password" autoComplete="off" className="mt-0.5 w-full rounded-lg border border-slate-300 px-2 py-1" placeholder={hasKey ? `A key is stored ${where === 'keychain' ? `in the ${store}` : 'on this computer'}${hint ? ` (…${hint})` : ''}. Leave empty to keep it.` : 'Paste your key'} value={form.key} onChange={(e) => setForm({ ...form, key: e.target.value })} /></label>
             <label className="block">Model (optional)<input aria-label="Model" className="mt-0.5 w-full rounded-lg border border-slate-300 px-2 py-1" placeholder="Leave empty for the default" value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} /></label>
             <div className="flex items-center gap-2"><button type="submit" className={`${btn} border-blue-600 bg-blue-600 text-white`}>Save</button>{hasKey && <button type="button" className={quiet} onClick={removeKey}>Remove key</button>}{msg && <span role="status" className="text-slate-600">{msg}</span>}</div>
-            <p className="text-xs text-slate-500">{where === 'keychain' ? 'The key is kept in the macOS keychain. This page never sees it again after you save it.' : 'The key is kept in this browser, on this computer only. It is never saved in your Data folder and this page never shows it again.'}</p>
+            <p className="text-xs text-slate-500">{where === 'keychain' ? `The key is kept in the ${store}. This page never sees it again after you save it.` : 'The key is kept in this browser, on this computer only. It is never saved in your Data folder and this page never shows it again.'}</p>
           </form>
         )}
         {st?.on && (<>
-          <p className="text-sm" aria-label="AI status"><b>On.</b> Provider: <b>{st.label}</b>. The key is {where === 'keychain' ? 'in the keychain' : 'stored on this computer'}{hint ? ` (…${hint})` : ''} and is never shown here again.</p>
+          <p className="text-sm" aria-label="AI status"><b>On.</b> Provider: <b>{st.label}</b>. The key is {where === 'keychain' ? `in the ${store}` : 'stored on this computer'}{hint ? ` (…${hint})` : ''} and is never shown here again.</p>
           <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-slate-700" aria-label="AI notice">{aiNotice(st.label)}</p>
           <div className="mt-3 flex items-center gap-3"><button type="button" className={quiet} onClick={test} disabled={busy}>{busy ? 'Testing…' : 'Test connection'}</button>
             {result?.ok && <span role="status" className="text-sm text-green-700">Works: {result.label} answered.</span>}
