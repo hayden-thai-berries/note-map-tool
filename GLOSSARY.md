@@ -70,6 +70,10 @@ _Avoid_: Record, row, item
 The stored file that holds the Entries of one map. The app is its only editor; people read exports of it.
 _Avoid_: Record, database, document
 
+**Map folder**:
+Where a device keeps its Data files and their Snapshots: a folder the user chooses, or the browser's own storage on the web. Each device has one.
+_Avoid_: Workspace, library, vault
+
 **Snapshot**:
 A copy of a Data file taken just before a save replaces it, so any earlier state can be recovered.
 _Avoid_: Backup, version
