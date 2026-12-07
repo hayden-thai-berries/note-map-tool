@@ -79,14 +79,14 @@ I pick a Data folder once. All my maps live in `sheets-map.db` there, in relatio
 ## Implementation Decisions
 
 - **Store module** (`app/src/lib/store/`): `migrations.js` (numbered SQL, `SCHEMA_VERSION`, `migrate(driver)`), `store.js` (`openStore(driver)`: the Platform storage contract over the tables), `folder.js` (`dataFolder(...)`: load/flush the file, Snapshots, clash check, open a copied file), `columns.js` and `canonical.js` (moved from `lib/cloud/`).
-- **Driver interface** (every driver implements it): `exec(sql)`, `all(sql, params)` → rows as plain objects, `run(sql, params)` → `{ changes }`, `bytes()` → the whole database as `Uint8Array`, `close()`. A driver factory `open(bytes | null)` gives a driver. Drivers: `node:sqlite` (`scripts/lib/node-sqlite-driver.mjs`, tests), `sqlite-wasm` (web), Tauri (`db_*` commands to `rusqlite`).
+- **Driver interface** (every driver implements it): `exec(sql)`, `all(sql, params)` → rows as plain objects, `run(sql, params)` → `{ changes }`, `bytes()` → the whole database as `Uint8Array`, `close()`. A driver factory `open(bytes | null)` gives a driver. Drivers: `node:sqlite` (`scripts/lib/node-sqlite-driver.mjs`, tests), `sqlite-wasm` (web and the Tauri webview).
 - **Folder interface** (`read(path)` → bytes or null, `write(path, bytes)` atomic, `list(dir)`, `remove(path)`, `modified(path)` → number or null): a memory folder for tests, File System Access on the web, Rust commands in Tauri.
 - **Clock and timers are injected** (`now()`, `flushDelay`), so tests run without waiting.
 - **Base hash** stays `sha256(dataText(data))`, stored in `maps.base_hash`.
 - **Short lists** are JSON-array text columns; `ticket_extra` and `meta` are JSON text. Nothing else is JSON.
 - **The database identifies itself**: `PRAGMA application_id` is set to a fixed Sheets Map value, and `PRAGMA user_version` to `SCHEMA_VERSION`.
 - **Web**: `@sqlite.org/sqlite-wasm` loaded in a Web Worker; the folder handle kept in IndexedDB; `navigator.storage.persist()` requested; Web Locks for the single editor; `npm run serve` = `vite preview --port 4173 --strictPort`.
-- **Tauri**: `rusqlite` (bundled SQLite) behind `db_open`, `db_exec`, `db_all`, `db_run`, `db_bytes`, plus folder commands. `keyring` (already macOS and Windows) keeps the AI key.
+- **Tauri**: the same `sqlite-wasm` driver in the webview; the Rust core gives only folder commands (`folder_read`, `folder_write`, `folder_list`, `folder_remove`, `folder_modified`) confined to the chosen Data folder. `keyring` (already macOS and Windows) keeps the AI key.
 - **AI on the web**: the key in browser storage for the origin, provider called with `fetch`; prompt building and answer checks reuse `lib/ai.js`.
 
 ## Testing Decisions

@@ -18,11 +18,12 @@ One person uses the app, on a work Windows PC (in the browser) and a Mac (to dev
 - **Data files (`.json`) in a Map folder, as phase 1 built**: least new work and human-readable, but the data stays JSON, not tables.
 - **SQLite stored in browser storage (OPFS), with a backup file copied out**: page-level writes, but two copies that can drift, data lost on "clear browsing data", and the data is tied to one exact origin, so a changed port looks like lost maps.
 - **A local Node server that writes the file**: works in any browser, but brings back the server that ADR 0004 removed.
-- **The mapping between Data file and tables in both JavaScript and Rust**: rejected; it lives once in JavaScript and the Rust core only runs SQL on the file.
+- **The mapping between Data file and tables in both JavaScript and Rust**: rejected; it lives once in JavaScript.
+- **`rusqlite` in the Tauri apps** (decided at first, changed on 2026-12-07 before it was built): native SQLite writes only changed pages, but the store code is synchronous and every call into Rust is asynchronous, so it meant a second engine, an asynchronous rewrite of tested code and one call into Rust per SQL statement. At about 0.5 MB the saving is invisible. Rejected for now; switching later changes no data.
 
 ## Consequences
 
-- **One schema, three drivers.** Numbered SQL migrations in `app/src/lib/store/migrations/` run on `sqlite-wasm` (web, database held in memory), `rusqlite` (Tauri) and `node:sqlite` (tests). `PRAGMA user_version` is the schema version. Opening an older file backs it up and migrates it; opening a newer one is read-only.
+- **One schema, one engine in the app.** Numbered SQL migrations in `app/src/lib/store/migrations.js` run on `sqlite-wasm` with the database held in memory, in the browser AND inside the Tauri apps' webview, and on `node:sqlite` in tests. The Tauri Rust core only reads and writes the files in the Data folder and keeps the AI key. `PRAGMA user_version` is the schema version. Opening an older file backs it up and migrates it; opening a newer one is read-only.
 - **The Data folder** holds `sheets-map.db` and `backups/`. The web build reaches it through the File System Access API (Edge and Chrome only; Firefox gets a read-only message). The browser remembers only which folder was picked.
 - **Saving**: the storage contract is unchanged (`listMaps`, `load`, `save` with the Base hash, `create`, Snapshots, `restore`). A save that changes nothing writes nothing; a save writes only the rows that changed; saves within about a second become one file write; the file is replaced atomically.
 - **Snapshots** are dated copies of the whole `.db` in `backups/`, at most one every 10 minutes plus the first save of a session, newest 20 kept. This replaces "a Snapshot per save" (ADR 0002 is otherwise unchanged).

@@ -16,8 +16,7 @@ flowchart TB
     P --> S["store.js: Data file &lt;-&gt; tables<br/>(the only mapping, in JS)"]
     P --> F["folder.js: Data folder<br/>flush, Snapshots, clash check"]
     S --> D{SQLite driver}
-    D -->|web| W["sqlite-wasm<br/>database in memory"]
-    D -->|Tauri| R["rusqlite via<br/>db_* commands"]
+    D -->|web and Tauri| W["sqlite-wasm<br/>database in memory"]
     D -->|tests| N["node:sqlite"]
     F -->|web| FSA["File System Access API"]
     F -->|Tauri| IO["Rust file I/O"]
@@ -31,7 +30,7 @@ flowchart TB
 ```
 
 - On the web, the whole database is held in memory by `sqlite-wasm` and written back to the file whole: about 0.5 MB today.
-- In Tauri, `rusqlite` works on the file directly, writing only changed pages. The JavaScript side is the same; the Rust core exposes a few `db_*` commands and file commands.
+- The Tauri apps run the same `sqlite-wasm` in their webview. The Rust core only exposes file commands for the Data folder (and keeps the AI key), so the app and the web build share one engine and one code path. `rusqlite` was considered and set aside (ADR 0006).
 - The browser stores only the folder handle, in IndexedDB. The AI key stays in browser storage, never in the folder.
 
 ## Saving
@@ -129,7 +128,7 @@ flowchart LR
     T4 --> T6[06 Import existing maps]
     T5 --> T6
     T5 --> T8[08 AI in the web build]
-    T3 --> T7[07 Tauri: rusqlite<br/>+ Data folder]
+    T3 --> T7[07 Tauri: Data folder<br/>file commands]
     T6 --> T9[09 Remove Supabase<br/>+ old storages]
     T7 --> T9
     T7 --> T10[10 Windows app + CI]
