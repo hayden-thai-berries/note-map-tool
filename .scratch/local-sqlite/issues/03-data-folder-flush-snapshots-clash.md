@@ -4,15 +4,15 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests (already written):** `scripts/test-store-folder.mjs` (memory folder, fake clock). When it passes, add it to `npm run verify`.
 
-- [ ] An empty folder gets a new, migrated `sheets-map.db` on the first flush, not before
-- [ ] Unchanged saves never write the file; several saves inside `flushDelay` → one write
-- [ ] Snapshot = copy of the file as it was before the flush, in `backups/<stamp>Z.db`; taken on the first flush of the session and then only if the last is older than 10 minutes
-- [ ] Newest 20 Snapshots kept; `pre-*` backups are not counted or deleted
-- [ ] `listSnapshots(name)` lists only backups that contain that map, newest first, with `time`; `readSnapshot` returns that map's Data file; `restore` is a normal save and can be undone
-- [ ] Before each write the file's `modified` is compared with the last seen value; if different, the flush is refused with `{ clash: true }` and nothing is written; `flush({ overwrite: true })` writes anyway, `reload()` reopens from disk
-- [ ] `lastBackup()` gives the time of the newest Snapshot or null
-- [ ] `scripts/test-platform.mjs` gains the Data folder (memory folder, node driver) as an implementation; its Snapshot case is changed to the new timing rule, the other cases pass unchanged
+- [x] An empty folder gets a new, migrated `sheets-map.db` on the first flush, not before
+- [x] Unchanged saves never write the file; several saves inside `flushDelay` → one write
+- [x] Snapshot = copy of the file as it was before the flush, in `backups/<stamp>Z.db`; taken on the first flush of the session and then only if the last is older than 10 minutes
+- [x] Newest 20 Snapshots kept; `pre-*` backups are not counted or deleted
+- [x] `listSnapshots(name)` lists only backups that contain that map, newest first, with `time`; `readSnapshot` returns that map's Data file; `restore` is a normal save and can be undone
+- [x] Before each write the file's `modified` is compared with the last seen value; if different, the flush is refused with `{ clash: true }` and nothing is written; `flush({ overwrite: true })` writes anyway, `reload()` reopens from disk
+- [x] `lastBackup()` gives the time of the newest Snapshot or null
+- [x] `scripts/test-platform.mjs` gains the Data folder (memory folder, node driver) as an implementation; its Snapshot case is changed to the new timing rule, the other cases pass unchanged

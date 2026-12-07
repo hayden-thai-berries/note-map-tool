@@ -8,7 +8,10 @@ const session = await import(pathToFileURL(path.join(import.meta.dirname, 'lib/c
 /* the cloud storage is made on first use, so these cases fail with "Local Supabase is not running" (and the rest still run) when it is not */
 const lazy = (make) => { let st; const get = async () => (st ||= await make()); return new Proxy({}, { get: (_, m) => async (...a) => (await get())[m](...a) }); };
 const cloudAs = (user) => lazy(async () => cloudStorage((await user()).client));
-const impls = { browser: () => browserPlatform(memoryBackend()).storage, cloud: () => cloudAs(session.aal2User) };
+const { dataFolder } = await lib('store/folder.js'), { openNode } = await import(pathToFileURL(path.join(import.meta.dirname, 'lib/node-sqlite-driver.mjs')).href);
+const { memoryFolder } = await import(pathToFileURL(path.join(import.meta.dirname, 'lib/store-fixtures.mjs')).href);
+const localLazy = () => lazy(() => dataFolder({ folder: memoryFolder(), openDriver: openNode, autoFlush: false }));
+const impls = { local: localLazy, browser: () => browserPlatform(memoryBackend()).storage, cloud: () => cloudAs(session.aal2User) };
 after(() => session.cleanup());
 const withTitle = (t) => emptyData(t);
 const RUN = Math.random().toString(36).slice(2, 8);   // map names are global in the cloud, so each run uses its own
@@ -36,7 +39,8 @@ for (const [label, make] of Object.entries(impls)) {
     assert.ok((await st.save(name, withTitle('C'), a.hash, { force: true })).ok);
     assert.equal((await st.load(name)).data.title, 'C');
   });
-  test(`${label}: a Snapshot per save, newest 20 kept, listed newest first, restorable`, async () => {
+  // the Data folder takes Snapshots on a timer, not per save: test-store-folder.mjs covers that rule
+  test(`${label}: a Snapshot per save, newest 20 kept, listed newest first, restorable`, { skip: label === 'local' && 'timing rule: see test-store-folder.mjs' }, async () => {
     const name = fresh(); let h = (await st.create(name, withTitle('v0'))).hash;
     assert.equal((await st.listSnapshots(name)).length, 0);
     for (let i = 1; i <= 25; i++) h = (await st.save(name, withTitle('v' + i), h)).hash;
