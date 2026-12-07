@@ -11,7 +11,7 @@ const SNAP = /^(\d{8}T\d+)Z\.db$/;
 const NEWER = 'This database was made by a newer version of Sheets Map, so it is open read-only. Update the app to change it.';
 
 export async function dataFolder({ folder, openDriver, now = Date.now, autoFlush = true, flushDelay = 1000, migrations = MIGRATIONS }) {
-  let driver = null, store = null, dirty = false, readOnly = false, seen = null, lastSnap = null, timer = null, queue = Promise.resolve();
+  let driver = null, store = null, dirty = false, readOnly = false, seen = null, lastSnap = null, wantSnap = false, timer = null, queue = Promise.resolve();
 
   const names = async () => (await folder.list(BACKUPS)).filter((f) => SNAP.test(f)).sort();
   const free = async (prefix, ms) => {            // a backup name nobody has used yet
@@ -44,10 +44,11 @@ export async function dataFolder({ folder, openDriver, now = Date.now, autoFlush
     clearTimeout(timer);
     timer = setTimeout(() => { timer = null; api.flush().catch(() => { /* stays dirty; the next flush tries again */ }); }, flushDelay);
   }
-  const guard = (fn) => async (...a) => {
+  /* a save that is forced or marked { snapshot: true } makes the next flush take a Snapshot, even inside the 10 minutes */
+  const guard = (fn, last) => async (...a) => {
     if (readOnly) throw new Error(NEWER);
     const r = await fn(...a);
-    if (r && r.ok && !r.unchanged) { dirty = true; schedule(); }
+    if (r && r.ok && !r.unchanged) { dirty = true; if (last && (a[last]?.force || a[last]?.snapshot)) wantSnap = true; schedule(); }
     return r;
   };
 
@@ -55,8 +56,8 @@ export async function dataFolder({ folder, openDriver, now = Date.now, autoFlush
     if (readOnly || !dirty) return { ok: true, wrote: false };
     if (!overwrite && (await folder.modified(DB)) !== seen) return { clash: true };
     const prev = await folder.read(DB);
-    if (prev && (lastSnap == null || now() - lastSnap >= SNAPSHOT_EVERY)) {
-      await folder.write(await free('', now()), prev); lastSnap = now();
+    if (prev && (overwrite || wantSnap || lastSnap == null || now() - lastSnap >= SNAPSHOT_EVERY)) {
+      await folder.write(await free('', now()), prev); lastSnap = now(); wantSnap = false;
       const all = await names();
       for (const old of all.slice(0, Math.max(0, all.length - KEEP_SNAPSHOTS))) await folder.remove(`${BACKUPS}/${old}`);
     }
@@ -76,7 +77,7 @@ export async function dataFolder({ folder, openDriver, now = Date.now, autoFlush
     get readOnly() { return readOnly; },
     listMaps: () => store.listMaps(),
     load: (name) => store.load(name),
-    save: guard((...a) => store.save(...a)),
+    save: guard((...a) => store.save(...a), 3),
     create: guard((...a) => store.create(...a)),
 
     async listSnapshots(name) {
@@ -97,7 +98,7 @@ export async function dataFolder({ folder, openDriver, now = Date.now, autoFlush
     restore: (name, id, baseHash) => restore(api, name, id, baseHash),
 
     flush(opts) { const r = queue.then(() => doFlush(opts)); queue = r.catch(() => {}); return r; },
-    async reload() { clearTimeout(timer); dirty = false; await adopt(await folder.read(DB)); seen = await folder.modified(DB); },
+    async reload() { clearTimeout(timer); dirty = false; wantSnap = false; await adopt(await folder.read(DB)); seen = await folder.modified(DB); },
     async lastBackup() { const n = (await names()).pop(); return n ? snapshotTime(SNAP.exec(n)[1]) : null; },
     async close() { clearTimeout(timer); timer = null; await queue; if (driver) driver.close(); driver = null; },
 

@@ -87,14 +87,39 @@ export function previewImportFiles(name, src) {
 }
 export async function createFromLegacy(name, data) {
   const r = await platform().storage.create(name, data);
+  if (r.clash) throw new Clash(name);
   if (r.conflict) throw new Error(`A map called "${name}" already exists.`);
   const got = await platform().storage.load(name); openData(name, got.data, got.hash);
+}
+
+/* The Data file changed on disk while a create or a restore was being written (web only). The page shows Reload / Overwrite (ClashChoice). */
+export class Clash extends Error { constructor(name) { super('The Data file changed on disk since this page opened it.'); this.clash = true; this.mapName = name; } }
+/* settle it: Overwrite writes what is in memory, Reload takes the file as it is now. `name` is the map to open afterwards, if it is there. */
+export async function resolveClash(choice, name) {
+  await platform().storage.resolveClash(choice);
+  const got = name ? await platform().storage.load(name) : null;
+  if (got) openData(name, got.data, got.hash);
+  return !!got;
+}
+
+/* Bring maps in from the old browser storage or from Data files: [{ name, data }]. An older file is upgraded in memory first; nothing is overwritten.
+ * Answers { imported, skipped, renamed, failed } (see lib/store/import.js). */
+export async function importExisting(sources) {
+  const ok = [], failed = [];
+  for (const { name, data } of sources) {
+    try { if (!data) throw new Error('That map could not be read.'); const up = upgrade(structuredClone(data)).data; const bad = validate(up); if (bad.length) throw new Error(bad[0]); ok.push({ name, data: up }); }
+    catch (e) { failed.push({ name, error: 'Not a map data file: ' + e.message }); }
+  }
+  const r = await platform().importMaps(ok);
+  r.failed.push(...failed);
+  return r;
 }
 
 /* A brand-new, empty map. The name becomes the file name, so it is kept to letters, numbers, - and _. */
 export async function createMap(name, title) {
   if (!/^[A-Za-z0-9_-]{1,40}$/.test(name)) throw new Error('Use only letters, numbers, - and _ in the file name.');
   const r = await platform().storage.create(name, emptyData(title.trim() || name));
+  if (r.clash) throw new Clash(name);
   if (r.conflict) throw new Error(`A map called "${name}" already exists.`);
   const got = await platform().storage.load(name); openData(name, got.data, got.hash);
 }
@@ -107,7 +132,8 @@ export async function openDataFile(fileText, name, { replace = false } = {}) {
   try { data = upgrade(JSON.parse(fileText)).data; if (validate(data).length) throw 0; } catch { throw new Error('That file is not a map data file.'); }
   const st = platform().storage, old = await st.load(name);
   if (old && !replace) return { exists: true };
-  const r = old ? await st.save(name, data, old.hash) : await st.create(name, data);
+  const r = old ? await st.save(name, data, old.hash, { snapshot: true }) : await st.create(name, data);
+  if (r.clash) throw new Clash(name);
   if (r.conflict) throw new Error('The map changed while it was being replaced. Try again.');
   const got = await st.load(name); openData(name, got.data, got.hash);
   return { ok: true };
@@ -119,6 +145,7 @@ export async function dataFileText(name) { const got = await platform().storage.
 export const listSnapshots = () => platform().storage.listSnapshots(s.name);
 export async function restoreSnapshot(id) {
   const r = await platform().storage.restore(s.name, id, s.baseHash);
+  if (r.clash) return { clash: true };
   if (r.conflict) { set({ conflict: true }); return { conflict: true }; }
   const got = await platform().storage.load(s.name); openData(s.name, got.data, got.hash);
   return { ok: true };

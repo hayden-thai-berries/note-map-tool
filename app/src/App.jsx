@@ -16,7 +16,7 @@ import ImportPanel from './views/ImportPanel.jsx';
 import { ModalProvider } from './components/modals/ModalHost.jsx';
 import NewMap from './components/NewMap.jsx';
 import MapMenu from './components/MapMenu.jsx';
-import { OpenDataFile, ImportLegacyFiles } from './components/FileImport.jsx';
+import { OpenDataFile, ImportLegacyFiles, ImportExisting, useOpenCopy } from './components/FileImport.jsx';
 
 const hashWs = () => location.hash.replace('#', '') || 'overview';
 
@@ -28,12 +28,16 @@ export default function App() {
   const r = useRecords();
   const [names, setNames] = useState(null), [file, setFile] = useState(null), [state, setState] = useState({ status: 'loading' });
   const [ws, setWsState] = useState(hashWs), [sel, setSel] = useState(null), [fIdx, setFIdx] = useState(0), [creating, setCreating] = useState(false), [dialog, setDialog] = useState(null), [startupOpen, setStartupOpen] = useState(true), narrow = useNarrow(), [railOpen, setRailOpen] = useState(false), [noteOpen, setNoteOpen] = useState(() => { try { return localStorage.getItem('browser-note-dismissed') !== '1'; } catch { return true; } });
+  const [editorTick, setEditorTick] = useState(0), copy = useOpenCopy();
+  /* a read-only tab becomes the editor when the first tab closes: show what is on disk now */
+  useEffect(() => platform().onEditor?.(() => setEditorTick((n) => n + 1)), []);
   const created = (n) => { setCreating(false); setNames((l) => [...(l || []).filter((x) => x.name !== n), { name: n, hasData: true }].sort((a, b) => a.name.localeCompare(b.name))); setFile(n); setState({ status: 'ready' }); };
   const browser = platform().name === 'browser';
   const dismissNote = () => { setNoteOpen(false); try { localStorage.setItem('browser-note-dismissed', '1'); } catch { /* fine */ } };
   const imported = (n) => { setDialog(null); created(n); };
   const dialogs = <>
     {dialog === 'open' && <OpenDataFile onDone={imported} onClose={() => setDialog(null)} />}
+    {dialog === 'import' && <ImportExisting onDone={() => { setDialog(null); loadList(); }} onClose={() => setDialog(null)} />}
     {dialog === 'legacy' && <ImportLegacyFiles taken={(names || []).map((x) => x.name)} onDone={imported} onClose={() => setDialog(null)} />}
   </>;
   const fileLinks = <div className="mb-3 flex flex-wrap gap-x-3 px-1 text-xs text-slate-500"><button type="button" className="hover:text-blue-600" onClick={() => setDialog('open')}>Open a Data file…</button><button type="button" className="hover:text-blue-600" onClick={() => setDialog('legacy')}>Import legacy map…</button></div>;
@@ -63,7 +67,7 @@ export default function App() {
     }).catch((e) => setState({ status: 'error', message: e.message }));
     try { localStorage.setItem('last-map', file); } catch { /* fine */ }
     const u = new URL(location.href); u.searchParams.set('map', file); history.replaceState(null, '', u);
-  }, [file]);
+  }, [file, editorTick]);
   /* the import panel finished: the data file now exists */
   useEffect(() => { if (state.status === 'needs-import' && r.name === file && r.data) { setState({ status: 'ready' }); setNames((l) => l.map((x) => (x.name === file ? { ...x, hasData: true } : x))); } }, [r.name, r.data, state.status, file]);
 
@@ -74,7 +78,7 @@ export default function App() {
   }
   if (state.status === 'no-folder') return <div className="grid h-full place-items-center p-8"><div className="max-w-md text-center"><h1 className="mb-2 text-lg font-semibold">Choose your Map folder</h1><p className="mb-4 text-sm text-slate-600">Your maps are saved as files in a folder you choose. Pick your existing <code>data</code> folder to carry on where you left off, or an empty folder to start fresh.</p><button type="button" className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700" onClick={() => platform().folder.choose().then((r) => { if (r) { setState({ status: 'loading' }); loadList(); } }).catch((e) => setState({ status: 'error', message: e.message }))}>Choose folder…</button></div></div>;
   if (state.status === 'error') return <Message title="Cannot load your records">{state.message}. Nothing has been changed.</Message>;
-  if (state.status === 'empty') return <div className="grid h-full place-items-center p-8"><div className="w-80"><h1 className="mb-1 text-lg font-semibold">Start your first map</h1><p className="mb-3 text-sm text-slate-600">A map is the sheets your organisation uses, who owns them, and how data flows between them.</p><NewMap onCreated={created} /><p className="mt-3 text-center text-xs text-slate-500">or</p><div className="mt-1 flex justify-center gap-3 text-sm"><button type="button" className="text-blue-600 hover:underline" onClick={() => setDialog('open')}>Open a Data file</button><button type="button" className="text-blue-600 hover:underline" onClick={() => setDialog('legacy')}>Import legacy map</button></div>{browser && noteOpen && <div className="mt-4">{note}</div>}</div>{dialogs}</div>;
+  if (state.status === 'empty') return <div className="grid h-full place-items-center p-8"><div className="w-80"><h1 className="mb-1 text-lg font-semibold">Start your first map</h1><p className="mb-3 text-sm text-slate-600">A map is the sheets your organisation uses, who owns them, and how data flows between them.</p><NewMap onCreated={created} /><p className="mt-3 text-center text-xs text-slate-500">or</p><div className="mt-1 flex justify-center gap-3 text-sm"><button type="button" className="text-blue-600 hover:underline" onClick={() => setDialog('open')}>Open a Data file</button><button type="button" className="text-blue-600 hover:underline" onClick={() => setDialog('legacy')}>Import legacy map</button></div>{platform().importMaps && <div className="mt-2 flex flex-col items-center gap-1 text-sm"><button type="button" className="text-blue-600 hover:underline" onClick={() => setDialog('import')}>Import existing maps</button><button type="button" className="text-blue-600 hover:underline" onClick={copy.pick}>Open a copied database…</button></div>}{copy.input}{browser && noteOpen && <div className="mt-4">{note}</div>}</div>{dialogs}</div>;
   if (!names || !file || state.status === 'loading') return <Message title="Loading…" />;
 
   const picker = names.length > 1 && <select aria-label="Map" value={file} onChange={(e) => pickMap(e.target.value)} className="mb-3 rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm">{names.map((m) => <option key={m.name} value={m.name}>{m.name}{m.hasData ? '' : ' (not imported)'}</option>)}</select>;

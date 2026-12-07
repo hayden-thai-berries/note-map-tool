@@ -13,6 +13,8 @@ export async function harness({ files = [], data = {}, web = false, testDirector
   fs.mkdirSync(path.join(sandbox, 'maps')); fs.mkdirSync(path.join(sandbox, 'data'));
   for (const f of files) fs.copyFileSync(path.join(root, 'maps', f), path.join(sandbox, 'maps', f));
   for (const [name, obj] of Object.entries(data)) fs.writeFileSync(path.join(sandbox, 'data', name), JSON.stringify(obj, null, 2) + '\n');
+  /* the Chrome of the run before may still be shutting down on the debugging port: wait for it to go, or this run would talk to it */
+  for (let i = 0; i < 40 && (await fetch(`http://127.0.0.1:${CDP}/json/version`).then(() => true, () => false)); i++) await sleep(250);
   const run = (cmd, args, opts) => { const p = spawn(cmd, args, { stdio: 'ignore', ...opts }); procs.push(p); return p; };
   const dev = false; // the built app/dist is always what is tested
   const server = await startTestServer({ root: sandbox, port: SERVER, dist: path.join(root, 'app/dist'), web });

@@ -30,6 +30,20 @@ export function idbBackend(dbName = 'sheets-map') {
   };
 }
 
+/* Every map in the old browser storage, read-only: nothing is created or written (a database that does not exist is not opened,
+ * because opening would create it). A map whose text cannot be read comes back with data: null so the import reports it. */
+export async function readOldStorage(dbName = 'sheets-map') {
+  if (typeof indexedDB === 'undefined' || !indexedDB.databases) return [];
+  if (!(await indexedDB.databases()).some((d) => d.name === dbName)) return [];
+  const backend = idbBackend(dbName), out = [];
+  for (const name of (await backend.keys('data')).filter((n) => !n.startsWith('.')).sort()) {
+    const c = await backend.get('data', name);
+    let data = null; try { data = JSON.parse(c.text); } catch { /* reported as a failed import */ }
+    out.push({ name, data });
+  }
+  return out;
+}
+
 export function browserPlatform(backend = idbBackend()) {
   const snapKeys = async (name) => (await backend.keys('history')).filter((k) => k.startsWith(name + '/')).sort();
   async function write(name, data, baseHash, { force = false } = {}) {

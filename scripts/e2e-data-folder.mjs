@@ -70,6 +70,21 @@ async function main() {
     await H.dlg('Overwrite (keep my edits)'); await until(`!document.querySelector('[role=dialog]')`, 'overwritten');
     await H.goto(`${H.url}/#overview`); await until(`${nodes}.some((t) => t.startsWith('Marketing'))`, 'after overwrite');
     r.check('Overwrite writes my edit over the changed file', true);
+
+    // a read-only tab waits for the lock: when the editing tab goes away, it reloads from disk and can save
+    const t3 = await H.openTab(`${H.url}/#overview`);
+    await t3.until(`document.body.textContent.includes('Read-only')`, 'tab 3 read-only');
+    await H.send('Page.navigate', { url: 'about:blank' });
+    await t3.until(`!document.body.textContent.includes('Read-only')`, 'banner gone', 8000);
+    r.check('when the first tab closes, the waiting tab drops the read-only banner', true);
+    await t3.until(`[...document.querySelectorAll('.react-flow__node')].some((n) => n.textContent.startsWith('Marketing'))`, 'tab 3 map');
+    await t3.js(`[...document.querySelectorAll('.react-flow__node')].find((n) => n.textContent.startsWith('Marketing')).click(), true`);
+    await t3.until(`!!document.querySelector('[role=dialog]')`, 'tab 3 dialog');
+    await t3.js(`(() => { const l = [...document.querySelectorAll('label')].find((x) => x.textContent.trim().startsWith('Name')); const i = l.querySelector('input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, 'Promoted'); i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+    await t3.js(`[...document.querySelector('[role=dialog]').querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save').click(), true`);
+    await t3.until(`!document.querySelector('[role=dialog]') && document.querySelector('[role=status]').textContent.includes('Saved')`, 'tab 3 saved');
+    r.check('the waiting tab becomes the editor and its save goes through', true);
+    await t3.close();
     r.check('no JavaScript errors in the page', H.errors.length === 0, H.errors[0] || '');
   } catch (e) { console.log('FAIL', e.message); r.fail(); } finally { H.finish(); }
 }

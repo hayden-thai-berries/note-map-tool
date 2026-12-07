@@ -143,3 +143,20 @@ test('lastBackup gives the newest Snapshot time, or null', async () => {
   clock.advance(11); h = (await st.save('m', emptyData('v1'), h)).hash; await st.flush();
   assert.equal((await st.lastBackup()).getTime(), clock.now());
 });
+
+test('a forced save or a save marked { snapshot: true } always takes a Snapshot first, even inside 10 minutes', async () => {
+  const folder = memoryFolder(), clock = fakeClock();
+  const a = await openFolder(folder, clock); let h = (await a.create('m', emptyData('v0'))).hash; await a.flush(); await a.close();
+  const st = await openFolder(folder, clock);
+  h = (await st.save('m', emptyData('v1'), h)).hash; await st.flush();
+  assert.equal(snapshotsIn(folder).length, 1, 'first flush of the session');
+  clock.advance(1); h = (await st.save('m', emptyData('v2'), h)).hash; await st.flush();
+  assert.equal(snapshotsIn(folder).length, 1, 'a normal save 1 minute later: none');
+  clock.advance(1); h = (await st.save('m', emptyData('replaced'), 'stale', { force: true })).hash; await st.flush();
+  assert.equal(snapshotsIn(folder).length, 2, 'a forced save (Overwrite) takes one');
+  assert.equal((await st.readSnapshot('m', (await st.listSnapshots('m'))[0].id)).title, 'v2', 'holding the version it overwrote');
+  clock.advance(1); h = (await st.save('m', emptyData('opened file'), h, { snapshot: true })).hash; await st.flush();
+  assert.equal(snapshotsIn(folder).length, 3, 'replacing a map from an opened Data file takes one');
+  clock.advance(1); await st.save('m', emptyData('opened file'), h, { snapshot: true }); const f = await st.flush();
+  assert.equal(f.wrote, false); assert.equal(snapshotsIn(folder).length, 3, 'but never when nothing changed');
+});

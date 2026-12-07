@@ -5,6 +5,7 @@ import { countIdMismatches } from '../lib/ops.js';
 import { dataFileText, isDirty } from '../lib/records.js';
 import { platform } from '../lib/platform/index.js';
 import { useModals } from './modals/ModalHost.jsx';
+import { useOpenCopy } from './FileImport.jsx';
 
 /* The gear beside the map title: Check map… and AI settings…. A count shows when the open map has problems to look at. */
 export default function MapMenu() {
@@ -30,9 +31,11 @@ export default function MapMenu() {
     if (isDirty() && !window.confirm('You have unsaved changes in this map. Change the folder and lose them?')) return;
     const r = await platform().folder.choose(web ? { change: true } : undefined).catch(() => null); if (r) location.reload();
   };
+  const copy = useOpenCopy();
   const item = 'flex w-full items-center justify-between gap-3 rounded-md px-2 py-1.5 text-left text-sm hover:bg-slate-100';
   return (
     <div ref={box} className="relative">
+      {copy.input}
       <button type="button" aria-label={n ? `Map settings (${n} to check)` : 'Map settings'} aria-haspopup="menu" aria-expanded={shown} title="Map settings" onClick={() => setShown(!shown)}
         className="relative grid h-7 w-7 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800">
         <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -46,6 +49,7 @@ export default function MapMenu() {
           <button type="button" role="menuitem" className={item} onClick={() => go('snapshots')}>Snapshots…</button>
           {!native && <button type="button" role="menuitem" className={item} onClick={download}>Download data file</button>}
           {web && <button type="button" role="menuitem" className={item} onClick={changeFolder} title={folder || ''}>Change Data folder…<span className="max-w-16 truncate text-xs text-slate-400">{folder || ''}</span></button>}
+          {web && <button type="button" role="menuitem" className={item} onClick={() => { setShown(false); copy.pick(); }}>Open a copied database…</button>}
           {web && <div className="px-2 py-1 text-xs text-slate-500" aria-label="Last backup">Last backup: {backup ? backup.toLocaleString() : 'none yet'}</div>}
           {native && <button type="button" role="menuitem" className={item} onClick={changeFolder} title={folder || ''}>Map folder…<span className="max-w-24 truncate text-xs text-slate-400">{folder ? folder.split('/').pop() : ''}</span></button>}
           <button type="button" role="menuitem" className={item} onClick={() => go('ai')}>AI settings…</button>
