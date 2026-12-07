@@ -5,6 +5,7 @@ import FileModal from './FileModal.jsx';
 import LinkModal from './LinkModal.jsx';
 import TicketForm from '../TicketForm.jsx';
 import CheckMapModal from './CheckMapModal.jsx';
+import CreatedDateModal from './CreatedDateModal.jsx';
 import AiPanel from '../AiPanel.jsx';
 import SnapshotsModal from '../SnapshotsModal.jsx';
 
@@ -25,7 +26,8 @@ export function ModalProvider({ children }) {
       {m?.kind === 'check' && <CheckMapModal key={m.n} onClose={close} />}
       {m?.kind === 'snapshots' && <SnapshotsModal key={m.n} onClose={close} />}
       {m?.kind === 'ai' && <AiPanel key={m.n} onClose={close} />}
-      {m?.kind === 'ticket' && <TicketForm key={m.n} id={p.id} preset={p.preset} onOpen={(id, preset) => open('ticket', { id, preset })} onClose={close} />}
+      {m?.kind === 'ticket' && <TicketForm key={m.n} id={p.id} preset={p.preset} onOpen={(id, preset) => open('ticket', { id, preset })} onChangeDate={(id) => open('created', { id })} onClose={close} />}
+      {m?.kind === 'created' && <CreatedDateModal key={m.n} id={p.id} onClose={() => open('ticket', { id: p.id })} onDone={(id) => open('ticket', { id })} />}
     </Ctx.Provider>
   );
 }

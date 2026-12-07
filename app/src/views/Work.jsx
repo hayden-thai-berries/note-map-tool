@@ -4,6 +4,7 @@ import { moveTicket, updateTicket, addTicket } from '../lib/ops.js';
 import { byPriority, priorityOf, targetOf, groupByDepartment, groupIdOf } from '../lib/board.js';
 import { Btn } from '../components/ui.jsx';
 import TicketForm from '../components/TicketForm.jsx';
+import CreatedDateModal from '../components/modals/CreatedDateModal.jsx';
 import { Summary, Board, Table, BlockedAsk } from '../components/TicketBoard.jsx';
 import Report from '../components/Report.jsx';
 
@@ -13,7 +14,7 @@ const remembered = () => { try { const v = localStorage.getItem('tview'); return
 /* Tickets, projects, change requests and features: a board you can drag across, or a table, both editable in place, plus the full form. */
 export default function Work() {
   const { data: d } = useRecords(), items = d.tickets.items;
-  const [f, setF] = useState({ type: '', owner: '', priority: '', dept: '', project: '', open: false, q: '' }), [form, setForm] = useState(null), [view, setView] = useState(remembered), [ask, setAsk] = useState(null);
+  const [f, setF] = useState({ type: '', owner: '', priority: '', dept: '', project: '', open: false, q: '' }), [form, setForm] = useState(null), [dateFor, setDateFor] = useState(null), [view, setView] = useState(remembered), [ask, setAsk] = useState(null);
   const owners = [...new Set(items.map((t) => t.owner).filter(Boolean))].sort();
   const text = (t) => [t.id, ...(t.formerIds || []), t.title, t.description, t.owner, targetOf(d, t)?.name, t.notes, t.blocked, t.requestedBy, t.impact, items.find((x) => x.id === t.project)?.title].join(' ').toLowerCase();
   const depts = groupByDepartment(d, items), projects = items.filter((t) => t.type === 'project');
@@ -43,7 +44,8 @@ export default function Work() {
       {view !== 'report' && <Summary items={items} onOpen={(id) => setForm({ id })} />}
       {view === 'report' ? <Report d={d} list={reportList} onOpen={(id) => setForm({ id })} /> : view === 'board' ? <Board d={d} list={list} quick={quick} onMove={onMove} onOpen={(id) => setForm({ id })} onAdd={onAdd} /> : <Table d={d} list={list} quick={quick} onMove={onMove} onOpen={(id) => setForm({ id })} />}
       {ask && <BlockedAsk ticket={ask} onDone={(reason) => { if (reason !== null) apply((x) => moveTicket(x, ask.id, 'blocked', reason)); setAsk(null); }} />}
-      {form && <TicketForm key={form.id || `new:${form.preset?.type || ''}`} id={form.id} preset={form.preset} onOpen={(id, preset) => setForm({ id, preset })} onClose={() => setForm(null)} />}
+      {form && !dateFor && <TicketForm key={form.id || `new:${form.preset?.type || ''}`} id={form.id} preset={form.preset} onOpen={(id, preset) => setForm({ id, preset })} onChangeDate={setDateFor} onClose={() => setForm(null)} />}
+      {dateFor && <CreatedDateModal id={dateFor} onClose={() => setDateFor(null)} onDone={(id) => { setDateFor(null); setForm({ id }); }} />}
     </div>
   );
 }

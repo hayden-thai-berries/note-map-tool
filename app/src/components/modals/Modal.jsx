@@ -26,7 +26,7 @@ export function useCommit(onClose) {
 }
 
 /* The shell of every modal. Enter saves, Escape closes without saving, the fields are a draft until Save. */
-export function Modal({ title, onClose, onSubmit, children, c, submitLabel = 'Save', left, wide = false }) {
+export function Modal({ title, onClose, onSubmit, children, c, submitLabel = 'Save', left, wide = false, disableSubmit = false }) {
   return (
     <div className="fixed inset-0 z-50 grid place-items-center overflow-auto bg-slate-900/40 p-4" role="presentation">
       <form role="dialog" aria-modal="true" aria-label={title} className={`my-auto w-full ${wide ? 'max-w-2xl' : 'max-w-lg'} rounded-2xl bg-white p-5 shadow-2xl`}
@@ -40,7 +40,7 @@ export function Modal({ title, onClose, onSubmit, children, c, submitLabel = 'Sa
             <div className="mt-1 flex gap-2"><button type="button" className={quiet} onClick={() => c.resolve('reload')}>Reload (discard my edits)</button><button type="button" className={quiet} onClick={() => c.resolve('overwrite')}>Overwrite (keep my edits)</button></div>
           </div>
         )}
-        <div className="mt-4 flex items-center gap-2">{left}<span className="ml-auto" /><button type="button" className={`${btn} border-slate-300 bg-white`} onClick={onClose}>Cancel</button><button type="submit" disabled={c.busy} className={`${btn} border-blue-600 bg-blue-600 text-white hover:bg-blue-700`}>{c.busy ? 'Saving…' : submitLabel}</button></div>
+        <div className="mt-4 flex items-center gap-2">{left}<span className="ml-auto" /><button type="button" className={`${btn} border-slate-300 bg-white`} onClick={onClose}>Cancel</button><button type="submit" disabled={c.busy || disableSubmit} className={`${btn} border-blue-600 bg-blue-600 text-white hover:bg-blue-700`}>{c.busy ? 'Saving…' : submitLabel}</button></div>
       </form>
     </div>
   );

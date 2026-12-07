@@ -185,6 +185,25 @@ export function renameTicket(d, id, to) {
   steps.forEach((s) => { if (s.ticket === id) s.ticket = to; });
   return to;
 }
+/* the creation date ('YYYY-MM-DD') in a ticket's id, or null for an id not in the date form (T-7) */
+export const createdOn = (t) => { const m = ID_RE.exec(String(t.id)); return m ? `${m[2].slice(0, 4)}-${m[2].slice(4, 6)}-${m[2].slice(6)}` : null; };
+const stepPool = (d) => [...d.flows.flatMap((f) => f.steps || []), ...d.removed.filter((r) => r.kind === 'step' && r.entry).map((r) => r.entry)];
+/* Move a ticket's creation date: the id takes the new date and the next free number for that day, and everything pointing at it follows (see renameTicket).
+ * Refuses a bad or future date, and an id with no date in it. Time logs keep their own dates. */
+export function changeCreatedDate(d, id, date) {
+  const t = ticketPool(d).find((x) => x.id === id); need(t, 'That ticket no longer exists.');
+  const was = createdOn(t); need(was, 'This ID has no creation date in it.');
+  const ok = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date)), x = ok && new Date(+ok[1], +ok[2] - 1, +ok[3]);
+  need(x && x.getFullYear() === +ok[1] && x.getMonth() === +ok[2] - 1 && x.getDate() === +ok[3], 'That is not a valid date.');
+  need(date <= today(), "The creation date can't be in the future.");
+  if (date === was) return id;
+  return renameTicket(d, id, nextFree(idsTaken(d, t), id[0] + date.replace(/-/g, '') + '.'));
+}
+/* what changeCreatedDate would do, without changing d: the new id and how many project items and flow steps follow it */
+export function planCreatedDate(d, id, date) {
+  const w = structuredClone(d), to = changeCreatedDate(w, id, date);
+  return { from: id, to, kids: ticketPool(d).filter((x) => x.project === id).length, steps: stepPool(d).filter((s) => s.ticket === id).length };
+}
 /* What fixing the ids would do: one row per ticket whose id letter does not match its type, in order (a later row sees the numbers an earlier one took).
  * `only` limits it to those ids. Each row says what else would be updated. Nothing is changed. */
 export function planIdRepairs(d, only) {

@@ -14,9 +14,10 @@ const DECISION = [['proposed', 'Proposed'], ['approved', 'Approved'], ['rejected
 
 /* New or existing ticket, project, change request or feature. Fields are applied together with Save (or Create);
  * the time log is applied as you add and remove entries. */
-export default function TicketForm({ id, onClose, onOpen, preset = {} }) {
+export default function TicketForm({ id, onClose, onOpen, onChangeDate, preset = {} }) {
   const { data } = useRecords(), t = id ? data.tickets.items.find((x) => x.id === id) : null;
   const [v, setV] = useState(() => t ? { ...t, priority: t.priority || 'normal' } : { type: 'ticket', status: 'todo', priority: 'normal', title: '', ...preset });
+  const [start] = useState(() => JSON.stringify(v)), dirty = JSON.stringify(v) !== start, [hint, setHint] = useState(false);
   const [hours, setHours] = useState(''), [logNote, setLogNote] = useState(''), [sure, setSure] = useState(false);
   const set = (k) => (e) => setV({ ...v, [k]: e.target.value });
   const projects = data.tickets.items.filter((x) => x.type === 'project' && x.id !== id), live = t || null;
@@ -43,6 +44,10 @@ export default function TicketForm({ id, onClose, onOpen, preset = {} }) {
     <div className="fixed inset-0 z-40 flex justify-end bg-slate-900/30" onClick={onClose}>
       <form className="h-full w-[420px] overflow-auto bg-white p-5 shadow-2xl" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); submit(); }} aria-label="Ticket">
         <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-semibold">{id ? `${id} · Edit` : 'New ' + (TYPES.find((x) => x[0] === v.type)?.[1] || 'ticket').toLowerCase()}</h2><button type="button" aria-label="Close" className="text-xl text-slate-400 hover:text-slate-700" onClick={onClose}>×</button></div>
+        {live && o.createdOn(live) && onChangeDate && (
+          <p className="-mt-2 mb-2 text-[11px] text-slate-500">Created {new Date(o.createdOn(live) + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} · <button type="button" className="text-blue-700 hover:underline" onClick={() => (dirty ? setHint(true) : onChangeDate(id))}>Change creation date…</button>
+            {hint && dirty && <span aria-live="polite" className="ml-2 text-amber-700">Save your changes first</span>}</p>
+        )}
         {live?.formerIds?.length > 0 && <p className="-mt-2 mb-2 text-[11px] text-slate-400">formerly {live.formerIds.join(', ')}</p>}
         <L t="Title"><input className={f} required autoFocus value={v.title} onChange={set('title')} /></L>
         <L t="Description"><textarea className={`${f} min-h-20`} placeholder="What is the request? Who is asking?" value={v.description || ''} onChange={set('description')} /></L>
