@@ -39,16 +39,12 @@ jobs:
           npm --prefix app ci
 
       - name: Verify (node tests, records check, cargo test)
-        continue-on-error: true # DIAGNOSTIC, revert
-        run: |
-          sed -i 's#node scripts/verify-records.mjs && ##' package.json
-          npm run verify
+        run: npm run verify
 
       - name: Build the web app
         run: npm --prefix app run build
 
       - name: Build the NSIS installer
-        if: false
         run: npx tauri build --bundles nsis
 
       - name: Upload the installer
