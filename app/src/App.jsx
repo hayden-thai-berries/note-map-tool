@@ -31,6 +31,9 @@ export default function App() {
   const [editorTick, setEditorTick] = useState(0), copy = useOpenCopy();
   /* a read-only tab becomes the editor when the first tab closes: show what is on disk now */
   useEffect(() => platform().onEditor?.(() => setEditorTick((n) => n + 1)), []);
+  /* the menu can be hidden on a wide screen, remembered between visits (on a narrow screen it is a drawer instead) */
+  const [navShut, setNavShut] = useState(() => { try { return localStorage.getItem('navShut') === '1'; } catch { return false; } });
+  const toggleNav = () => setNavShut((v) => { try { localStorage.setItem('navShut', v ? '0' : '1'); } catch { /* private window: just do not remember */ } return !v; });
   const created = (n) => { setCreating(false); setNames((l) => [...(l || []).filter((x) => x.name !== n), { name: n, hasData: true }].sort((a, b) => a.name.localeCompare(b.name))); setFile(n); setState({ status: 'ready' }); };
   const browser = platform().name === 'browser';
   const dismissNote = () => { setNoteOpen(false); try { localStorage.setItem('browser-note-dismissed', '1'); } catch { /* fine */ } };
@@ -97,8 +100,11 @@ export default function App() {
     <ModalProvider>
     <div className="relative flex h-full">
       {narrow && railOpen && <div className="fixed inset-0 z-30 bg-slate-900/30" role="presentation" onClick={() => setRailOpen(false)} />}
-      {(!narrow || railOpen) && <nav aria-label="Menu" className={`flex w-60 shrink-0 flex-col overflow-auto border-r border-slate-200 bg-white p-3 ${narrow ? 'absolute inset-y-0 left-0 z-40 shadow-xl' : ''}`}>
-        <div className="mb-1 flex items-center justify-between gap-2 px-2"><div className="min-w-0 truncate text-base font-semibold tracking-tight">{model.title}</div><MapMenu /></div>
+      {!narrow && navShut && <nav aria-label="Menu" className="flex w-10 shrink-0 flex-col items-center border-r border-slate-200 bg-white py-3">
+        <button type="button" aria-label="Show menu" title="Show menu" aria-expanded="false" onClick={toggleNav} className="rounded-lg px-2 py-1 text-slate-500 hover:bg-slate-100">»</button>
+      </nav>}
+      {(narrow ? railOpen : !navShut) && <nav aria-label="Menu" className={`flex w-60 shrink-0 flex-col overflow-auto border-r border-slate-200 bg-white p-3 ${narrow ? 'absolute inset-y-0 left-0 z-40 shadow-xl' : ''}`}>
+        <div className="mb-1 flex items-center justify-between gap-2 px-2"><div className="min-w-0 truncate text-base font-semibold tracking-tight">{model.title}</div><div className="flex items-center gap-1"><MapMenu />{!narrow && <button type="button" aria-label="Hide menu" title="Hide menu" aria-expanded="true" onClick={toggleNav} className="rounded-lg px-2 py-0.5 text-slate-500 hover:bg-slate-100">«</button>}</div></div>
         {picker}
         {newMap}
         {fileLinks}

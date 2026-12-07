@@ -53,6 +53,15 @@ try {
   // 6. New map: a title is enough, the file name comes from it
   await click('＋ New map'); await H.sleep(200); await typeLabel('Title', 'Demo'); await click('Create map'); await until(`document.body.textContent.includes('This map is empty')`, 'new map opened');
   r.check('a title that matches an existing file name gets a numbered one', fs.existsSync(path.join(H.sandbox, 'data/demo-2.json')));
+
+  // 7. the left menu can be hidden and stays hidden after a reload, then shown again
+  const menuWide = `(document.querySelector('nav[aria-label=Menu]')?.getBoundingClientRect().width || 0)`;
+  await js(`document.querySelector('button[aria-label="Hide menu"]').click(), true`); await until(`!!document.querySelector('button[aria-label="Show menu"]')`, 'menu hidden');
+  r.check('Hide menu shrinks the menu to a thin strip, with the map still shown', await js(menuWide) < 60 && await js(`!!document.querySelector('.react-flow, main')`), String(await js(menuWide)));
+  await H.goto(`${H.url}/?map=demo#overview`); await until(`!!document.querySelector('button[aria-label="Show menu"]')`, 'still hidden after reload');
+  r.check('the hidden menu is remembered after a reload', true);
+  await js(`document.querySelector('button[aria-label="Show menu"]').click(), true`); await until(`!!document.querySelector('button[aria-label="Hide menu"]')`, 'menu shown');
+  r.check('Show menu brings the full menu back, with the gear menu', await js(menuWide) > 200 && await js(`!!document.querySelector('nav[aria-label=Menu] [aria-haspopup], nav[aria-label=Menu] button[aria-label*="menu" i]')`));
   r.check('no JavaScript errors in the page', H.errors.length === 0, H.errors[0] || '');
   console.log('sandbox (screenshots link-modal, file-modal, map):', H.sandbox);
 } catch (e) { console.log('FAIL ' + e.message); r.fail(); }
