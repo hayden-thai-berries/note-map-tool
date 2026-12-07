@@ -4,7 +4,9 @@
 
 **Blocked by:** 03
 
-**Status:** needs-triage
+**Status:** wontfix
+
+Superseded by ADR 0006 (local SQLite in a Data folder).
 
 - [ ] Enrol: QR code and a manual key; confirm with a first code
 - [ ] Every new sign-in asks for the authenticator code after the email code

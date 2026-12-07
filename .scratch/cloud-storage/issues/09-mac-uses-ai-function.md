@@ -4,7 +4,9 @@
 
 **Blocked by:** 08
 
-**Status:** needs-triage
+**Status:** wontfix
+
+Superseded by ADR 0006 (local SQLite in a Data folder).
 
 - [ ] `ai.status` / `ai.send` native commands removed; the page uses the same AI client on every platform
 - [ ] No keychain read or write for AI remains; `cargo test` passes

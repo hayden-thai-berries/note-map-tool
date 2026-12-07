@@ -1,5 +1,5 @@
 // Numbered SQL migrations for the local SQLite file (ADR 0006). Browser-safe: no Node imports.
-// Ported from supabase/migrations/20261129000000_schema_and_rls.sql without user_id, RLS, snapshots and ai_settings.
+// Ported from the former Supabase schema (ADR 0005, history) without user_id, RLS, snapshots and ai_settings.
 export const SHEETS_MAP_APP_ID = 0x53484d50;
 
 export const MIGRATIONS = [`

@@ -4,7 +4,9 @@
 
 **Blocked by:** 02, 04
 
-**Status:** needs-triage
+**Status:** wontfix
+
+Superseded by ADR 0006 (local SQLite in a Data folder).
 
 - [ ] No view changes how it calls storage; the seam's contract is unchanged
 - [ ] Offline: saving works, the map shows "not synced", and it pushes on reconnect

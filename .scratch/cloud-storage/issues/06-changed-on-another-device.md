@@ -4,7 +4,9 @@
 
 **Blocked by:** 05
 
-**Status:** needs-triage
+**Status:** wontfix
+
+Superseded by ADR 0006 (local SQLite in a Data folder).
 
 - [ ] The dialog says when and on which device the other save happened, if known
 - [ ] Each choice leaves the cloud and the local copy equal

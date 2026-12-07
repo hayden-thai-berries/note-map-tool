@@ -4,7 +4,9 @@
 
 **Blocked by:** 01
 
-**Status:** needs-triage
+**Status:** wontfix
+
+Superseded by ADR 0006 (local SQLite in a Data folder).
 
 - [ ] Supabase Auth email OTP; public sign-up off in `config.toml`; an unknown email gets the same message as a known one
 - [ ] Session kept and refreshed on every platform; Sign out clears it

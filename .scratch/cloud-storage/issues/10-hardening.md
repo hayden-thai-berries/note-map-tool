@@ -4,7 +4,9 @@
 
 **Blocked by:** 05, 08
 
-**Status:** needs-triage
+**Status:** wontfix
+
+Superseded by ADR 0006 (local SQLite in a Data folder).
 
 - [ ] `verify` fails if any `public` table lacks row-level security or a policy (from 01, kept as a standing check)
 - [ ] Tests as `anon`, as a second user and as an `aal1` session each read 0 rows from every table and cannot read Vault

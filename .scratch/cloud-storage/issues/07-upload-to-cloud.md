@@ -4,7 +4,9 @@
 
 **Blocked by:** 05
 
-**Status:** needs-triage
+**Status:** wontfix
+
+Superseded by ADR 0006 (local SQLite in a Data folder).
 
 - [ ] Works for maps in browser storage and in the Map folder (`data/demo`, `finance`, `work`, `test`)
 - [ ] Read-back mismatch shows exactly which Entries differ and leaves the local copy untouched

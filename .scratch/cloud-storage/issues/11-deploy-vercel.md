@@ -4,7 +4,9 @@
 
 **Blocked by:** 10
 
-**Status:** needs-triage
+**Status:** wontfix
+
+Superseded by ADR 0006 (local SQLite in a Data folder).
 
 - [ ] `vercel.json` with the CSP header: scripts from own origin only, connections only to the Supabase URL
 - [ ] An e2e check that the header is present on the deployed page

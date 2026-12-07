@@ -4,7 +4,9 @@
 
 **Blocked by:** 04
 
-**Status:** needs-triage
+**Status:** wontfix
+
+Superseded by ADR 0006 (local SQLite in a Data folder).
 
 ADR 0003 and its update.
 
