@@ -66,20 +66,24 @@ _Avoid_: Linked to
 One item the app keeps: a Sheet, App, Link, Ticket, Flow or Flow step. When someone says "my records", they mean Entries.
 _Avoid_: Record, row, item
 
+**Database file**:
+`sheets-map.db`: the one SQLite file that holds every map's Entries in tables. It is the only copy; the app is its only editor. Copying it is how maps move to another computer.
+_Avoid_: Data file, store, backup
+
+**Data folder**:
+The folder the user picks on each computer that holds the Database file and its `backups/`. The web build and the apps use the same kind. (It replaced the **Map folder**, which held one Data file per map.)
+_Avoid_: Map folder, workspace, library, vault
+
 **Data file**:
-The stored file that holds the Entries of one map. The app is its only editor; people read exports of it.
+One map's Entries as a `.json` file, for Open / Download / Export of a single map and for importing maps from before the Database file. Never where maps are kept.
 _Avoid_: Record, database, document
 
-**Map folder**:
-Where a device keeps its Data files and their Snapshots: a folder the user chooses, or the browser's own storage on the web. Each device has one.
-_Avoid_: Workspace, library, vault
-
 **Snapshot**:
-A copy of a Data file taken just before a save replaces it, so any earlier state can be recovered.
+A dated copy of the Database file in `backups/`, taken before a save changes it: on the first save of a session, then at most every 10 minutes, and always before a replace or an Overwrite. The newest 20 are kept. Restoring one puts back one map as it was.
 _Avoid_: Backup, version
 
 **Base hash**:
-The fingerprint of a Data file as the page loaded it. A save sends it back; if the file has changed since, the save is refused.
+The fingerprint of a map as the page loaded it. A save sends it back; if the map has changed since, the save is refused.
 _Avoid_: ETag, version number
 
 **Removed**:

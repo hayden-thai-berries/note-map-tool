@@ -1,6 +1,6 @@
 # Plan: Local SQLite in a Data folder
 
-Status: designed, not started. Branch `feat/local-sqlite` (from `feat/cloud-storage`). Decisions: [ADR 0006](adr/0006-local-sqlite-in-a-data-folder.md), with updates to [ADR 0001](adr/0001-one-json-data-file-per-map.md) and [ADR 0003](adr/0003-ai-calls-only-from-the-server.md); [ADR 0005](adr/0005-relational-postgres-on-supabase.md) is superseded. Spec: `.scratch/local-sqlite/spec.md`. Tickets: `.scratch/local-sqlite/issues/01..11`. Terms follow `GLOSSARY.md`.
+Status: built (tickets 01 to 11), apart from the manual checks in tickets 07 and 10. Branch `feat/local-sqlite` (from `feat/cloud-storage`). Decisions: [ADR 0006](adr/0006-local-sqlite-in-a-data-folder.md), with updates to [ADR 0001](adr/0001-one-json-data-file-per-map.md) and [ADR 0003](adr/0003-ai-calls-only-from-the-server.md); [ADR 0005](adr/0005-relational-postgres-on-supabase.md) is superseded. Spec: `.scratch/local-sqlite/spec.md`. Tickets: `.scratch/local-sqlite/issues/01..11`. Terms follow `GLOSSARY.md`.
 
 ## Goal
 

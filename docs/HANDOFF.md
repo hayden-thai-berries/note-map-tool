@@ -1,5 +1,7 @@
 # Handoff: sheets-map React rebuild
 
+> **Historical (2026-11).** Storage has changed twice since: see [ADR 0006](adr/0006-local-sqlite-in-a-data-folder.md) (one SQLite file in a Data folder) and `docs/PLAN-local-sqlite.md` for the current design.
+
 Repo: `/Users/huythai/Documents/0_Projects/0_map_tools/sheets-map` · branch `feat/react-app` (3 commits ahead of the prototypes; **not pushed**, `main` untouched).
 
 ## Goal

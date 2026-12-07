@@ -4,15 +4,30 @@ A map of departments, Google Sheets, connected apps, the links between them, the
 
 ![Sheets Ecosystem Map demo](docs/screenshot.png)
 
-It runs as a **macOS app** and as a **website** (the same React app). There is no server to start and no Python. Each map is one JSON *Data file*; see `GLOSSARY.md` for the words used here and `docs/adr/0004-tauri-shell-replaces-local-server.md` for why.
+It runs as a **website on your own computer** (the main way to use it), a **macOS app** and a **Windows app**: the same React app everywhere. All your maps live in one SQLite file, `sheets-map.db`, in a **Data folder** you pick. There is no server, no sign-in and no sync. See `GLOSSARY.md` for the words used here and `docs/adr/0006-local-sqlite-in-a-data-folder.md` for why.
 
 ## Run the web version locally
 
-    npm --prefix app install
-    npm --prefix app run build
-    npm --prefix app run preview
+You need Node and **Edge or Chrome** (Firefox and Safari cannot open a folder on disk, so the app tells you to switch).
 
-Open the address it prints. Maps are kept **in this browser** (IndexedDB), so they are gone if you clear site data: use **Download data file** (gear menu) to keep a copy and **Open a Data file** to bring one back. AI is off on the web.
+    npm install
+    npm --prefix app install
+    npm run serve          # builds the app and serves it at http://localhost:4173
+
+Open **http://localhost:4173**. The first time, choose your **Data folder**; the browser asks once to allow access. Your maps are in `sheets-map.db` in that folder, not in the browser, so clearing browsing data loses nothing.
+
+- **Always use port 4173.** The browser remembers your Data folder per address, so a different port looks like an empty app (your file is safe; just choose the folder again). `npm run serve` refuses to start on any other port.
+- **One editing tab.** A second tab opens read-only and takes over when the first one closes.
+- **Backups**: the folder has `backups/`, with a copy of `sheets-map.db` taken on the first save of a session and then at most every 10 minutes, and always before a replace or Overwrite (newest 20 kept, plus `pre-migrate-…` and `pre-import-…` copies). **Snapshots…** in the gear menu restores one map from them; **Last backup** shows the newest.
+- If the file changed outside this window (the other app, a copy), saving asks **Reload** or **Overwrite**.
+
+### Move to another computer
+
+Copy `sheets-map.db` to the other machine, then gear menu → **Open a copied database…**. This machine's maps are replaced, after a backup in `backups/pre-import-…`. There is no merging: work on one machine at a time. To share a single map, use **Download data file** / **Open a Data file** (a `.json` Data file).
+
+### Bring in maps from before the Data folder
+
+When the Data folder is empty, **Import existing maps** brings in maps from the browser's old storage and from `.json` Data files (for example `data/work.json`). The sources are only read; importing twice is safe.
 
 For development: `npm --prefix app run dev` (port 5174).
 
@@ -25,15 +40,13 @@ You need Rust (`brew install rust`) and Node.
 
 Drag **Sheets Map.app** to Applications. The app is not signed, so the first time use right-click, then Open. `npm run app:dev` runs it with live reload.
 
-### Choose a Map folder
+### Choose a Data folder
 
-On first launch the app asks for a **Map folder**: the folder where your Data files live. To carry on from an earlier version, choose your existing `data/` folder: your maps and their Snapshots show up unchanged. The gear menu has **Map folder…** to see and change it. The app opens the last map you used.
-
-Every save first takes a **Snapshot** (newest 20 kept, **Snapshots…** in the gear menu lists and restores them), and a save is refused if the file changed on disk since you opened it (you then choose Reload or Overwrite).
+On first launch the app asks for a **Data folder**, the same kind as the web version's: it holds `sheets-map.db` and `backups/`, and a file made by one opens in the other. The gear menu has **Change Data folder…**. If you choose your old `data/` folder, **Import existing maps** brings in its `.json` Data files. Backups, Reload / Overwrite and **Open a copied database…** work as on the web.
 
 ### AI settings
 
-Gear menu, **AI settings…**: choose Claude or DeepSeek, paste your key, optionally a model, **Save**, then **Test connection**. The key is stored in the macOS Keychain (Windows Credential Manager on Windows) and never shown again; **Remove key** deletes it. If a `.ai.json` file exists in your Map folder (the old way), it is moved into the keychain and deleted the first time the app starts. The app only ever calls the chosen provider's own address. See `docs/AI.md`.
+Gear menu, **AI settings…**: choose Claude or DeepSeek, paste your key, optionally a model, **Save**, then **Test connection**. The key is stored in the macOS Keychain (Windows Credential Manager on Windows) and never shown again; **Remove key** deletes it. If a `.ai.json` file exists in your Data folder (the old way), it is moved into the keychain and deleted the first time the app starts. On the web the key is kept in this browser for `localhost:4173` (shown only as its last 4 characters). The key is never written into `sheets-map.db`, so copying the file never copies it. The app only ever calls the chosen provider's own address. See `docs/AI.md`.
 
 ## Windows app
 
@@ -43,7 +56,7 @@ The Windows installer is built by GitHub Actions (workflow `windows`), not on a 
 2. Unzip it and run the installer. It is not signed, so Windows SmartScreen shows "Windows protected your PC": click **More info**, then **Run anyway**.
 3. On first launch choose a Data folder. The AI key is kept in Windows Credential Manager, never in the Data folder.
 
-If work IT blocks installing unsigned apps, use the web build instead: `npm install`, `npm --prefix app install`, then `npm run serve` and open the address it prints. It needs only Node and keeps maps in the browser (use **Download data file** to keep a copy). AI is off on the web.
+If work IT blocks installing unsigned apps, use the web build instead: `npm install`, `npm --prefix app install`, then `npm run serve` and open the address it prints. It needs only Node, keeps maps in the same kind of Data folder, and has AI too.
 
 To build it yourself on Windows: `npm run app:win` (needs Rust and Node).
 
@@ -108,13 +121,15 @@ The Tickets tab shows tickets and projects as a Kanban board (To do, In progress
 - On the Map tab, linked cards and departments show a small badge with the number of open tickets. Tap a card to see its tickets and jump to them.
 - To create a ticket from the map, tap a sheet or app, type a title in "Add a ticket to ..." and press Add. It is saved as a To do ticket linked to that card. Press More... to add the owner, link and notes in the Tickets tab first.
 - A ticket linked to something that is no longer on the map shows "unlinked" and a warning under the map.
-- Tickets are saved inside the map's Data file in your Map folder (for example `work.json`). Every save takes a Snapshot first, and the previous version is kept as `.bak`. The old `maps/<map>.tickets.json` files are only read, by **Import legacy map…**.
+- Tickets are saved with the rest of the map in `sheets-map.db` (table `tickets`). The old `maps/<map>.tickets.json` files are only read, by **Import legacy map…**.
 - `maps/work.tickets.json` is private and not tracked by git. `maps/demo.tickets.json` is the example, shown with `?map=demo.md`.
 
 ## Files
 
-- `app/`: the React app (Vite, Tailwind, React Flow). `app/src/lib/platform/` is the one place that knows where maps are kept: `browser.js` (the web), `native.js` (the macOS app, calling the Rust core).
-- `src-tauri/`: the macOS shell. `store.rs` (Map folder, Snapshots, atomic saves), `ai.rs` (keychain, provider allow-list).
+- `app/`: the React app (Vite, Tailwind, React Flow).
+  - `app/src/lib/store/`: the storage, the same everywhere. `migrations.js` (the SQLite schema), `store.js` (map ↔ table rows, writing only changed rows), `folder.js` (the Data folder: writing the file, backups, the clash check, schema versions, opening a copied file), `import.js`, `drivers/wasm.js` (SQLite in the page), `folders/fsa.js` (web) and `folders/tauri.js` (apps).
+  - `app/src/lib/platform/`: `web.js` (the web) and `native.js` (the apps) wire the storage and AI; `browser.js` only reads the old browser storage for the import.
+- `src-tauri/`: the macOS and Windows shell. `data_folder.rs` (file commands confined to the Data folder), `ai.rs` (keychain or Credential Manager, provider allow-list).
 - `maps/demo.*`: example data in the old file formats (used by the import and the tests). `data/demo.json`: the same example as a Data file.
 - `scripts/`: tests. `scripts/lib/test-server.mjs` and `test-platform.js` stand in for the native core during browser end-to-end runs only.
 - `docs/`: design notes, plans and decisions (`docs/adr/`).
