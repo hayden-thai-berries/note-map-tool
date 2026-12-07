@@ -22,8 +22,8 @@ export async function harness({ files = [], data = {}, web = false, testDirector
   for (let i = 0; i < 80; i++) { try { await fetch(`http://localhost:${dev ? VITE : SERVER}/`); await fetch(`http://127.0.0.1:${CDP}/json/version`); break; } catch { await sleep(250); } }
   const tab = await (await fetch(`http://127.0.0.1:${CDP}/json/new?about:blank`, { method: 'PUT' })).json();
   const ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise((r) => (ws.onopen = r));
-  let id = 0; const wait = new Map(), errors = [];
-  ws.onmessage = (m) => { const d = JSON.parse(m.data); wait.get(d.id)?.(d); if (d.method === 'Runtime.exceptionThrown') errors.push(JSON.stringify(d.params.exceptionDetails).slice(0, 240)); };
+  let id = 0; const wait = new Map(), errors = [], listeners = new Map();
+  ws.onmessage = (m) => { const d = JSON.parse(m.data); wait.get(d.id)?.(d); if (d.method) listeners.get(d.method)?.(d.params); if (d.method === 'Runtime.exceptionThrown') errors.push(JSON.stringify(d.params.exceptionDetails).slice(0, 240)); };
   const send = (method, params = {}) => new Promise((res, rej) => { const n = ++id, t = setTimeout(() => rej(new Error('the browser did not answer ' + method + ' in 15 s')), 15000); wait.set(n, (d) => { clearTimeout(t); res(d); }); ws.send(JSON.stringify({ id: n, method, params })); });
   await send('Runtime.enable');
   await send('Page.enable');
@@ -34,7 +34,7 @@ export async function harness({ files = [], data = {}, web = false, testDirector
   const until = async (expr, what, ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { try { if (await js(expr)) return true; } catch {} await sleep(150); } throw new Error('timed out waiting for ' + what + ' | page says: ' + JSON.stringify(await js('document.body.innerText.slice(0, 260)').catch(() => '?')) + ' | errors: ' + errors.slice(0, 2).join(' ; ')); };
   const q = JSON.stringify;
   const H = {
-    sandbox, errors, js, until, send, sleep, url: `http://localhost:${dev ? VITE : SERVER}`,
+    sandbox, errors, js, until, send, sleep, on: (method, fn) => listeners.set(method, fn), url: `http://localhost:${dev ? VITE : SERVER}`,
     /* via about:blank so a URL that differs only by #hash is still a real reload */
     goto: async (u) => { await send('Page.navigate', { url: 'about:blank' }); await sleep(200); await send('Page.navigate', { url: u }); await send('Page.bringToFront'); await sleep(900); },
     shot: async (name) => fs.writeFileSync(path.join(sandbox, name + '.png'), Buffer.from((await send('Page.captureScreenshot')).result.data, 'base64')),

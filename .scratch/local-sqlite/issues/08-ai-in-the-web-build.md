@@ -4,11 +4,11 @@
 
 **Blocked by:** 05
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Providers and allowed models from one shared list (the one `src-tauri/src/ai.rs` uses, or a JSON both read)
-- [ ] `status` and `settings` never contain the key; only its last 4 characters
-- [ ] Errors never contain the key (same rule as `ai.rs`'s `scrub`)
-- [ ] Token cap as in the native core
-- [ ] The key is never written to the Data folder (a test saves, flushes, and searches the bytes for the key)
-- [ ] e2e `e2e-ai-setup.mjs` runs against the web Platform with a fake provider
+- [x] Providers and allowed models from one shared list (the one `src-tauri/src/ai.rs` uses, or a JSON both read)
+- [x] `status` and `settings` never contain the key; only its last 4 characters
+- [x] Errors never contain the key (same rule as `ai.rs`'s `scrub`)
+- [x] Token cap as in the native core
+- [x] The key is never written to the Data folder (a test saves, flushes, and searches the bytes for the key)
+- [x] e2e `e2e-web-ai.mjs` runs the AI settings against the real web Platform with a fake provider (CDP Fetch interception)

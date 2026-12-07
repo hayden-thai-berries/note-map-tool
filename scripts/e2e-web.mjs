@@ -1,5 +1,5 @@
 // The web build with NO server: maps live in sheets-map.db in the Data folder (the browser's private OPFS folder stands in for the picked one: window.__sheetsMapTestDirectory). Create, edit, save, Snapshots and restore, download and open a Data file,
-// import legacy files, AI off. Runs against the built app served as plain static files. Run: node scripts/e2e-web.mjs
+// import legacy files, AI off until set up. Runs against the built app served as plain static files. Run: node scripts/e2e-web.mjs
 import fs from 'node:fs'; import path from 'node:path';
 import { harness, reporter } from './lib/e2e-harness.mjs';
 import { openNode } from './lib/node-sqlite-driver.mjs';
@@ -76,9 +76,9 @@ try {
   r.check('the imported map is saved as a new Data file', demo?.sheets.length === 16, String(demo?.sheets.length));
   r.check('the legacy files were not changed', fs.readFileSync(path.join(H.sandbox, 'demo.md'), 'utf8') === fs.readFileSync(path.join(root, 'maps/demo.md'), 'utf8'));
 
-  // AI is off with a reason
+  // AI is off until a key is set (full AI cases: e2e-web-ai.mjs)
   await js(`document.querySelector('[aria-label^="Map settings"]').click(), true`); await click('AI settings'); await until(`!!document.querySelector('[role=dialog][aria-label=AI]')`, 'ai panel');
-  r.check('AI is off in the web version with a short reason', await js(`/web version/.test(document.querySelector('[aria-label="AI status"]').textContent)`));
+  r.check('AI is off until a key is set, with the how-to and the settings form', await js(`/AI settings/.test(document.querySelector('[aria-label="AI status"]').textContent) && !!document.querySelector('[aria-label="AI settings"]')`));
   r.check('no JavaScript errors in the page', H.errors.length === 0, H.errors[0] || '');
 } catch (e) { console.log('FAIL', e.message); r.fail(); } finally { H.finish(); }
 

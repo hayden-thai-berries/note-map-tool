@@ -2,12 +2,13 @@
  * API; Edge and Chrome). The database is held in memory (sqlite-wasm) and written whole after every save.
  * The folder handle is kept in IndexedDB; a new visit needs one click to renew permission (requestPermission wants a user gesture).
  * The first tab takes the Web Lock `sheets-map-editor`; other tabs are read-only, and queue for the lock: when the first tab closes, the
- * queued tab reloads from disk and becomes the editor. AI is off here (ticket 08 changes that).
+ * queued tab reloads from disk and becomes the editor. AI: the key sits in this origin's browser storage (never in the Data folder) and the provider is called with fetch (ticket 08).
  * TEST ONLY: window.__sheetsMapTestDirectory = true makes the Data folder the browser's private OPFS root instead of the picker. */
 import { dataFolder } from '../store/folder.js';
 import { fsaFolder } from '../store/folders/fsa.js';
 import { importMaps } from '../store/import.js';
-import { browserPlatform, memoryBackend, readOldStorage } from './browser.js';
+import { readOldStorage } from './browser.js';
+import { webAi } from '../ai-web.js';
 
 const HANDLE_DB = 'sheets-map-folder', LOCK = 'sheets-map-editor';
 const READ_ONLY_TAB = 'This map is open for editing in another tab or window, so this one is read-only. Close the other one to edit here.';
@@ -16,6 +17,16 @@ function handleStore() {
   const open = () => new Promise((res, rej) => { const r = indexedDB.open(HANDLE_DB, 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
   const run = async (mode, fn) => { const d = await open(); return new Promise((res, rej) => { const t = d.transaction('h', mode), q = fn(t.objectStore('h')); t.oncomplete = () => { d.close(); res(q?.result); }; t.onerror = () => rej(t.error); }); };
   return { get: () => run('readonly', (o) => o.get('folder')).catch(() => null), put: (h) => run('readwrite', (o) => o.put(h, 'folder')) };
+}
+
+/* the AI key and provider: localStorage of this origin, nothing else; it is never written to the Data folder */
+function storageKv() {
+  const k = (n) => 'sheets-map-ai:' + n;
+  return {
+    get: async (n) => { try { const v = localStorage.getItem(k(n)); return v == null ? null : JSON.parse(v); } catch { return null; } },
+    set: async (n, v) => { try { localStorage.setItem(k(n), JSON.stringify(v)); } catch { throw new Error('This browser would not store the key.'); } },
+    del: async (n) => { try { localStorage.removeItem(k(n)); } catch { /* nothing to remove */ } },
+  };
 }
 
 export const canPickFolder = () => !!globalThis.__sheetsMapTestDirectory || typeof globalThis.showDirectoryPicker === 'function';
@@ -122,7 +133,7 @@ export async function webPlatform() {
     async openCopy(bytes) { const d = need(); writable(); const r = await d.openCopy(bytes); clashed = false; return r; },
   };
 
-  const ai = browserPlatform(memoryBackend()).ai;
+  const ai = webAi({ kv: storageKv(), fetch: (...a) => globalThis.fetch(...a) });
   return {
     name: 'web', storage, ai, folder, unsupported, ...importing,
     get editor() { return editor; },
