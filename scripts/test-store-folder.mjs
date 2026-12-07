@@ -27,9 +27,9 @@ test('reopening the folder finds the maps', async () => {
 
 test('a flush with nothing changed writes nothing', async () => {
   const folder = memoryFolder(), clock = fakeClock(), st = await openFolder(folder, clock);
-  const r = await st.create('m', richMap()); await st.flush();
+  const data = richMap(), r = await st.create('m', data); await st.flush();
   const n = folder.writes.length;
-  await st.save('m', richMap(), r.hash);            // same content
+  await st.save('m', structuredClone(data), r.hash);   // same content (richMap() makes new ids on every call)
   const f = await st.flush();
   assert.ok(f.ok); assert.equal(f.wrote, false);
   assert.equal(folder.writes.length, n);

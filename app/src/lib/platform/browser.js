@@ -42,7 +42,10 @@ export function browserPlatform(backend = idbBackend()) {
     if (cur) {
       const keys = await snapKeys(name);
       let id = stamp();
-      while (keys.includes(`${name}/${id}`)) id = id.slice(0, -6) + String(+id.slice(-6) + 1).padStart(6, '0'); // same millisecond: count up, never overwrite
+      /* same millisecond: count up from the newest id already used, so a new Snapshot always sorts last, even after older ones were pruned */
+      const newest = keys.length ? keys[keys.length - 1].slice(name.length + 1) : '';
+      if (newest.slice(0, -6) === id.slice(0, -6)) id = id.slice(0, -6) + String(+newest.slice(-6) + 1).padStart(6, '0');
+      else if (newest >= id) id = newest.slice(0, -6) + String(+newest.slice(-6) + 1).padStart(6, '0');
       await backend.put('history', `${name}/${id}`, cur.text);
       for (const old of keys.concat(`${name}/${id}`).sort().slice(0, -KEEP_SNAPSHOTS)) await backend.del('history', old);
     }
