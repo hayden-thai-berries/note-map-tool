@@ -24,3 +24,7 @@ The page never talks to an AI provider. `server.py` reads the provider and key f
 ## Update: cloud key behind a Supabase Edge Function (see ADR 0005)
 
 Every platform, the Mac included, calls AI through one Supabase Edge Function, `ai`. The keychain is no longer used for AI and its code is removed; signed out means AI is off everywhere. Keys are set and changed in AI settings: the page sends a key once to the `ai-settings` function, which stores it encrypted in Supabase Vault, one key per provider (Claude or DeepSeek), write-only, shown only by its last 4 characters. The active provider and model live in the `ai_settings` table. `ai` accepts only the owner's two-factor session, allows only listed models with a token cap, adds the key and returns only the answer. It never reads the map tables; it forwards only what the page sends (brief, draft, descriptions, the current flow, Card names). One `ai-providers.json` holds base URLs, header style and allowed models. Keep the provider balance small (DeepSeek is prepaid).
+
+## Update: key on the device again (see ADR 0006)
+
+The Supabase update above is superseded. With no server, the key stays on the device: in Tauri, in the macOS Keychain or Windows Credential Manager (the Rust core adds it and calls the provider, as in phase 1); in the web build, in browser storage for `http://localhost:4173`, and the page calls the provider directly (DeepSeek allows that origin). The key is never written to `sheets-map.db`. Prompt building and answer checks stay in JavaScript, and the size cap and model list still apply.

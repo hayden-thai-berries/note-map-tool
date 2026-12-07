@@ -20,3 +20,7 @@ Each map is stored as one structured JSON Data file holding all its Entries (she
 ## Update: online storage (see ADR 0005)
 
 Online, maps are stored as a relational Postgres schema on Supabase. The Data file stays the format of the local copy, Open / Download, Export and Snapshots, and `load` / `save` still hand the app one whole map.
+
+## Update: local SQLite (see ADR 0006)
+
+Maps are now stored in one SQLite file, `sheets-map.db`, in a Data folder. The Data file stays the format for Open / Download / Export and for importing old maps; ADR 0005 is superseded.

@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by 0006
 ---
 
 # Cloud storage is a relational Postgres schema on Supabase
@@ -24,3 +24,7 @@ This replaces ADR 0001 for online storage only. ADR 0001 still describes the loc
 - **Security**: the SPA talks to Supabase directly with the public key and the user's token. Row-level security is on every table and requires the two-factor level (`aal2`); public sign-up is off; the service-role key never leaves Supabase; a test fails `verify` if any table lacks row-level security or a policy. Vercel only serves static files, with a strict Content-Security-Policy.
 - **Server code** runs only as Supabase Edge Functions (`ai`, `ai-settings`, see the update to ADR 0003). Vercel Functions may be added later (export, cron) only if they forward the user's token and never hold the service-role key or AI keys.
 - **Cost and limits**: Supabase free tier pauses after about a week unused; the app shows "waking the database…" instead of an error.
+
+## Superseded (2026-12-07)
+
+Replaced by [ADR 0006](0006-local-sqlite-in-a-data-folder.md): no sharing is needed, so each install keeps its maps in a local SQLite file. The relational schema designed here is reused in SQLite. Branch `feat/cloud-storage` keeps this design and its migrations.
