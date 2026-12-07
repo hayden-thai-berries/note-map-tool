@@ -4,7 +4,7 @@
 
 **Blocked by:** 07
 
-**Status:** in-progress (blocked on the committed `maps/demo.flows.md`, see the end)
+**Status:** done (CI green; hand checks on a real Windows PC listed at the end)
 
 - [x] `.github/workflows/windows.yml` on `windows-latest`: `npm run verify` and the Tauri build (an `.msi` / NSIS bundle as an artifact)
 - [x] The folder commands handle Windows paths and the atomic rename on NTFS (replace an existing file)
@@ -20,5 +20,12 @@
 
 ## Left
 
-- [ ] CI is red only on `node scripts/verify-records.mjs`: the committed `maps/demo.flows.md` loses one line on the round trip (`2. Finance | Sign off quotes over $10k ...`), on macOS too. A fixed copy sits uncommitted in the working tree; commit it, then re-run CI and set Status to done.
+- [x] CI green: the owner's fix to `maps/demo.flows.md` was committed (269fdca); run https://github.com/hththai/note-map-tool/actions/runs/47804434112 passed verify, the NSIS build and the upload
 - [ ] On a real Windows PC: install the unsigned build, pick a Data folder, make a map, relaunch, save an AI key and Test.
+
+## Hand checks on a real Windows PC (owner)
+
+- [ ] Install the unsigned build (SmartScreen: More info, Run anyway)
+- [ ] Pick a Data folder, make a map, quit, relaunch: the map is there
+- [ ] Save an AI key, press Test; the key shows in Windows Credential Manager
+- [ ] A `sheets-map.db` from the web build opens in the app
