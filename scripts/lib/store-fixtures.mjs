@@ -10,9 +10,11 @@ export const { openNode } = await import(pathToFileURL(path.join(import.meta.dir
 
 /* a fresh, migrated, empty database and the store on it */
 export async function freshStore() {
-  const { migrate } = await lib('store/migrations.js'), { openStore } = await lib('store/store.js');
+  const { migrate } = await lib('store/migrations.js');
   const db = openNode(null); migrate(db);
-  return { db, st: openStore(db) };
+  // store.js arrives in ticket 02; until then tests that only need the database still work
+  const { openStore } = await lib('store/store.js').catch(() => ({}));
+  return { db, st: openStore ? openStore(db) : null };
 }
 
 /* how many rows this connection has inserted, updated or deleted so far */

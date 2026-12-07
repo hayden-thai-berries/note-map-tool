@@ -4,14 +4,14 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests (already written):** `scripts/test-store-schema.mjs`. When it passes, add it to `npm run verify`.
 
-- [ ] Driver interface as in the spec: `open(bytes|null)` → `{ exec, all, run, bytes, close }`; `node:sqlite` has no serialize, so `open` / `bytes` go through a temp file (`VACUUM INTO`)
-- [ ] Every migration runs in one transaction; `PRAGMA foreign_keys = ON` on every connection
-- [ ] Export `MIGRATIONS` (array of SQL strings), `SCHEMA_VERSION` (= `MIGRATIONS.length`) and `SHEETS_MAP_APP_ID`; `migrate(driver, migrations = MIGRATIONS)` applies the ones above the file's `user_version` and sets `application_id` and `user_version`
-- [ ] Six list columns are JSON-array text with `json_valid` / `json_type = 'array'` checks; `ticket_extra` and `meta` are JSON text
-- [ ] The checks that mirror `validate()` are kept (Function in its Card's Department, Links with a start and end, no Flow linked to itself, free-canvas steps with position and size, non-empty doc URLs and Member names)
-- [ ] Move `lib/cloud/columns.js` and `canonical.js` to `lib/store/` (leave re-exports in `lib/cloud/` until ticket 09); every table and column named in `columns.js` exists
+- [x] Driver interface as in the spec: `open(bytes|null)` → `{ exec, all, run, bytes, close }`; `node:sqlite` has no serialize, so `open` / `bytes` go through a temp file (`VACUUM INTO`)
+- [x] Every migration runs in one transaction; `PRAGMA foreign_keys = ON` on every connection
+- [x] Export `MIGRATIONS` (array of SQL strings), `SCHEMA_VERSION` (= `MIGRATIONS.length`) and `SHEETS_MAP_APP_ID`; `migrate(driver, migrations = MIGRATIONS)` applies the ones above the file's `user_version` and sets `application_id` and `user_version`
+- [x] Six list columns are JSON-array text with `json_valid` / `json_type = 'array'` checks; `ticket_extra` and `meta` are JSON text
+- [x] The checks that mirror `validate()` are kept (Function in its Card's Department, Links with a start and end, no Flow linked to itself, free-canvas steps with position and size, non-empty doc URLs and Member names)
+- [x] Move `lib/cloud/columns.js` and `canonical.js` to `lib/store/` (leave re-exports in `lib/cloud/` until ticket 09); every table and column named in `columns.js` exists
 - [x] Move `richMap()` out of `scripts/test-platform.mjs` into `scripts/lib/rich-map.mjs` (done with the tests)
