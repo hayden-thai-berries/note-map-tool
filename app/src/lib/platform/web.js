@@ -6,7 +6,7 @@
  * TEST ONLY: window.__sheetsMapTestDirectory = true makes the Data folder the browser's private OPFS root instead of the picker. */
 import { dataFolder } from '../store/folder.js';
 import { fsaFolder } from '../store/folders/fsa.js';
-import { importMaps } from '../store/import.js';
+import { dataApi } from './data-api.js';
 import { readOldStorage } from './browser.js';
 import { webAi } from '../ai-web.js';
 
@@ -34,8 +34,10 @@ export const canPickFolder = () => !!globalThis.__sheetsMapTestDirectory || type
 export async function webPlatform() {
   const test = !!globalThis.__sheetsMapTestDirectory, handles = handleStore();
   const unsupported = !canPickFolder();
-  let data = null, handle = null, folderState = 'none', editor = true, clashed = false;
+  let data = null, handle = null, folderState = 'none', editor = true;
   const watchers = new Set();
+  const writable = () => { if (!editor) throw new Error(READ_ONLY_TAB); };
+  const { storage, importing, lastBackup, forgetClash } = dataApi({ getData: () => data, writable });
 
   if (!unsupported) {
     /* take the editor lock and hold it for the life of the tab; a tab that does not get it is read-only */
@@ -46,7 +48,7 @@ export async function webPlatform() {
     if (!editor) {
       /* wait in line: granted when the editing tab closes. Reload from disk first, because that tab may have written since. */
       navigator.locks.request(LOCK, async () => {
-        try { if (data) await data.reload(); clashed = false; } catch { /* the next load shows the problem */ }
+        try { if (data) await data.reload(); forgetClash(); } catch { /* the next load shows the problem */ }
         editor = true; watchers.forEach((f) => f());
         return new Promise(() => {});
       });
@@ -71,35 +73,6 @@ export async function webPlatform() {
   }
   await start();
 
-  const need = () => { if (!data) throw new Error('NO_FOLDER'); return data; };
-  const writable = () => { if (!editor) throw new Error(READ_ONLY_TAB); };
-  /* write the database now; a file that changed under us is a conflict for the person to settle (ADR 0002) */
-  async function persist(r, force) {
-    if (!r || !r.ok) return r;
-    const f = await data.flush({ overwrite: !!force });
-    /* `clash` tells the UI which kind of conflict this is; a create or a restore has no edit to keep, only the choice to make */
-    if (f.clash) { clashed = true; return { conflict: true, clash: true }; }
-    clashed = false; return r;
-  }
-  const withSave = (fn) => async (...a) => { const d = need(); writable(); return persist(await fn(d)(...a), false); };
-
-  const storage = {
-    listMaps: async () => need().listMaps(),
-    async load(name) { const d = need(); if (clashed) { await d.reload(); clashed = false; } return d.load(name); },
-    async loadLegacy() { throw new Error('Old-format files can only be imported from files you open.'); },
-    async save(name, obj, base, { force = false, snapshot = false } = {}) { const d = need(); writable(); return persist(await d.save(name, obj, base, { force, snapshot }), force); },
-    /* settle a { clash } from create or restore: keep what is in memory (Overwrite) or take the file as it is now (Reload) */
-    async resolveClash(choice) {
-      const d = need(); writable();
-      if (choice === 'overwrite') { const f = await d.flush({ overwrite: true }); if (f.clash) throw new Error('The Data file changed again. Try once more.'); } else await d.reload();
-      clashed = false;
-    },
-    create: withSave((d) => d.create),
-    listSnapshots: async (name) => need().listSnapshots(name),
-    readSnapshot: async (name, id) => need().readSnapshot(name, id),
-    restore: withSave((d) => d.restore),
-  };
-
   /* the Data folder: choose, renew permission, change */
   const folder = {
     get: async () => handle?.name ?? null,
@@ -120,27 +93,14 @@ export async function webPlatform() {
     },
   };
 
-  /* bringing maps in (ticket 06) */
-  const importing = {
-    readOldStorage: () => readOldStorage(),
-    async importMaps(sources) {
-      const d = need(); writable();
-      const r = await importMaps(d, sources), f = await d.flush();
-      if (f.clash) { clashed = true; r.clash = true; }
-      return r;
-    },
-    /* replace this machine's maps with a copied sheets-map.db (a backup of the current one is taken first) */
-    async openCopy(bytes) { const d = need(); writable(); const r = await d.openCopy(bytes); clashed = false; return r; },
-  };
-
   const ai = webAi({ kv: storageKv(), fetch: (...a) => globalThis.fetch(...a) });
   return {
-    name: 'web', storage, ai, folder, unsupported, ...importing,
+    name: 'web', storage, ai, folder, unsupported, readOldStorage: () => readOldStorage(), ...importing,
     get editor() { return editor; },
     get readOnlyNotice() { return editor ? null : READ_ONLY_TAB; },
     /* called when this tab becomes the editor; returns a function that stops listening */
     onEditor: (f) => { watchers.add(f); return () => watchers.delete(f); },
     folderState: () => folderState,
-    lastBackup: async () => (data ? data.lastBackup() : null),
+    lastBackup,
   };
 }

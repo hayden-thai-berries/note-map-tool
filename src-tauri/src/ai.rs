@@ -111,7 +111,7 @@ pub fn test(cfg: Option<&Config>, store: &dyn KeyStore) -> Result<String, String
     send(cfg, store, "Reply with the single word OK.", "Say OK.", Some(16)).map(|s| s.label)
 }
 
-/// First launch: an old `.ai.json` in the Map folder is moved into the keychain, then deleted. Returns true if it was imported.
+/// First launch: an old `.ai.json` in the Data folder is moved into the keychain, then deleted. Returns true if it was imported.
 pub fn import_legacy_config(folder: &Path, store: &dyn KeyStore, config_path: &Path) -> Result<bool, String> {
     let file = folder.join(".ai.json");
     let Ok(bytes) = std::fs::read(&file) else { return Ok(false) };

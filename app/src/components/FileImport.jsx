@@ -93,7 +93,7 @@ export function ImportExisting({ onDone, onClose }) {
     <Shell title="Import existing maps" onClose={onClose}>
       <p className="mb-3 text-sm text-slate-600">Maps come in with their names and every id. A map that is already here with the same content is skipped; one that differs is added as <code>name-imported</code>. Nothing is overwritten and the sources are only read.</p>
       {!res && <div className="flex flex-col gap-3 text-sm">
-        {old?.length > 0 && <div><button type="button" disabled={busy} className="rounded-lg bg-blue-600 px-3 py-1.5 text-white hover:bg-blue-700 disabled:opacity-40" onClick={() => run(old)}>From this browser's old storage</button><span className="ml-2 text-slate-600">{old.length} {old.length === 1 ? 'map' : 'maps'} found</span></div>}
+        {old?.length > 0 && <div><button type="button" disabled={busy} className="rounded-lg bg-blue-600 px-3 py-1.5 text-white hover:bg-blue-700 disabled:opacity-40" onClick={() => run(old)}>From {platform().oldStorageLabel || "this browser's old storage"}</button><span className="ml-2 text-slate-600">{old.length} {old.length === 1 ? 'map' : 'maps'} found</span></div>}
         <label className="block">From Data files (.json)…<input type="file" multiple accept=".json,application/json" aria-label="Data files" disabled={busy} onChange={pickFiles} className="mt-1 block text-sm" /></label>
       </div>}
       {err && <p role="alert" className="mt-2 text-sm text-red-700">{err}</p>}

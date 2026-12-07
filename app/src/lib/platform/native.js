@@ -1,30 +1,17 @@
-/* The Platform inside the desktop app (Tauri): maps live in a Map folder on disk and the AI key in the system keychain.
- * Every call is an in-process command to the Rust core (src-tauri); there is no server and no HTTP. */
-import { dataText, restore, snapshotTime } from './common.js';
+/* The Platform inside the desktop app (Tauri), ADR 0006: the same store, Data folder and sqlite-wasm driver as the web build (data-api.js),
+ * running in the webview. The Rust core (src-tauri) only reads and writes the files in the Data folder and keeps the AI key in the system keychain.
+ * There is one window, so no Web Locks: this window is always the editor. */
+import { dataFolder } from '../store/folder.js';
+import { tauriFolder } from '../store/folders/tauri.js';
+import { dataApi } from './data-api.js';
 
 const tauri = () => window.__TAURI__;
 export const isNative = () => typeof window !== 'undefined' && !!window.__TAURI_INTERNALS__;
 
 /* a failed command rejects with a plain string; make it an Error so every caller can use .message */
-async function call(cmd, args = {}) {
-  try { return await tauri().core.invoke(cmd, args); } catch (e) { throw e instanceof Error ? e : new Error(String(e)); }
+async function call(cmd, args = {}, options) {
+  try { return await tauri().core.invoke(cmd, args, options); } catch (e) { throw e instanceof Error ? e : new Error(String(e)); }
 }
-
-const save = async (name, data, base, force) => {
-  const r = await call('save_map', { name, text: dataText(data), base: base ?? null, force });
-  return r.result === 'ok' ? { ok: true, hash: r.hash } : { conflict: true };
-};
-
-const storage = {
-  async listMaps() { return (await call('list_maps')).map((name) => ({ name, hasData: true })); },
-  async load(name) { const r = await call('load_map', { name }); return r ? { data: JSON.parse(r.text), hash: r.hash } : null; },
-  async loadLegacy() { throw new Error('Old-format files can only be imported from files you open.'); },
-  save: (name, data, baseHash, { force = false } = {}) => save(name, data, baseHash, force),
-  create: (name, data) => save(name, data, null, false),
-  async listSnapshots(name) { return (await call('list_snapshots', { name })).map((id) => ({ id, time: snapshotTime(id) })); },
-  async readSnapshot(name, id) { const t = await call('read_snapshot', { name, id }); return t ? JSON.parse(t) : null; },
-};
-storage.restore = (name, id, baseHash) => restore(storage, name, id, baseHash);
 
 const offline = { on: false, provider: null, label: null, problem: 'The AI could not be reached.' };
 const ai = {
@@ -38,25 +25,56 @@ const ai = {
   canConfigure: true,
 };
 
-/* the Map folder: chosen on first launch, remembered, changeable */
-const folder = {
-  get: () => call('get_map_folder'),
-  /* opens the folder picker; resolves to { folder, aiImported } or null if cancelled */
-  choose: () => call('choose_map_folder'),
-};
-
 export async function nativePlatform() {
   const imported = await call('import_legacy_ai').catch(() => false);
-  /* closing the window with unsaved changes asks first, as the browser's leave-page warning does */
-  return { name: 'native', storage, ai, folder, startupNotice: imported ? 'Your AI key was moved into the macOS keychain and the old .ai.json file was deleted.' : null };
+  let data = null, path = null;
+  const { storage, importing, lastBackup } = dataApi({ getData: () => data });
+
+  async function openFolder() {
+    const { wasmDriver } = await import('../store/drivers/wasm.js');
+    data = await dataFolder({ folder: tauriFolder(call), openDriver: await wasmDriver(), autoFlush: true });
+  }
+  path = await call('get_data_folder');
+  if (path) await openFolder();
+
+  /* the Data folder: chosen on first launch, remembered by the Rust core, changeable */
+  const folder = {
+    get: async () => path,
+    state: () => (path ? 'ready' : 'none'),
+    /* opens the folder picker; resolves to { folder, aiImported } or null if cancelled. The old database is flushed before it is left. */
+    async choose() {
+      const r = await call('choose_data_folder');
+      if (!r) return null;
+      if (data) { await data.flush().catch(() => {}); await data.close(); data = null; }
+      path = r.folder; await openFolder();
+      return r;
+    },
+  };
+
+  return {
+    name: 'native', storage, ai, folder, ...importing, lastBackup,
+    /* old .json Data files in the Data folder, for Import existing maps; the Rust command only reads them */
+    readOldStorage: async () => (await call('folder_legacy_maps')).map(({ name, text }) => {
+      let d = null; try { d = JSON.parse(text); } catch { /* reported as a failed import */ }
+      return { name, data: d };
+    }),
+    oldStorageLabel: 'the .json files in your Data folder',
+    /* write unsaved database changes now (the window is about to close) */
+    flush: async () => (data ? data.flush() : { ok: true, wrote: false }),
+    startupNotice: imported ? 'Your AI key was moved into the macOS keychain and the old .ai.json file was deleted.' : null,
+  };
 }
 
-/* called once with a function that says whether there are unsaved changes */
-export function guardClose(isDirty) {
+/* called once with a function that says whether there are unsaved changes, and the Platform's flush */
+export function guardClose(isDirty, flush) {
   try {
     tauri().window.getCurrentWindow().onCloseRequested(async (event) => {
-      if (!isDirty()) return;
-      const leave = await tauri().dialog.ask('You have unsaved changes in this map. Quit and lose them?', { title: 'Sheets Map', kind: 'warning' });
+      /* the database is written a second after each save; write it now so a quit right after a save loses nothing */
+      let clash = false;
+      try { clash = !!(await flush()).clash; } catch { clash = true; }
+      if (!isDirty() && !clash) return;
+      const text = clash ? 'Your latest changes could not be saved to the Data folder (the file may have changed on disk). Quit and lose them?' : 'You have unsaved changes in this map. Quit and lose them?';
+      const leave = await tauri().dialog.ask(text, { title: 'Sheets Map', kind: 'warning' });
       if (!leave) event.preventDefault();
     });
   } catch { /* not in the app */ }

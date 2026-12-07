@@ -9,4 +9,4 @@ import { trackViewport } from './lib/viewport.js';
 
 trackViewport();
 
-initPlatform().then((p) => { if (p.name === 'native') guardClose(() => isDirty()); }).then(() => createRoot(document.getElementById('root')).render(<App />));
+initPlatform().then((p) => { if (p.name === 'native') guardClose(() => isDirty(), p.flush); }).then(() => createRoot(document.getElementById('root')).render(<App />));

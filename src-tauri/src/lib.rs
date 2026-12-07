@@ -1,9 +1,10 @@
 //! The desktop shell. The page reaches storage and AI only through the commands below; each one checks its input.
 mod ai;
-mod store;
+mod data_folder;
 
 use serde::Serialize;
 use std::path::PathBuf;
+use tauri::ipc::{InvokeBody, Request, Response};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_dialog::DialogExt;
 
@@ -11,44 +12,59 @@ fn settings_dir(app: &AppHandle) -> Result<PathBuf, String> { app.path().app_con
 fn settings_file(app: &AppHandle) -> Result<PathBuf, String> { Ok(settings_dir(app)?.join("settings.json")) }
 fn ai_file(app: &AppHandle) -> Result<PathBuf, String> { Ok(settings_dir(app)?.join("ai.json")) }
 
-/// The remembered Map folder, if it is still there.
+/// The remembered Data folder, if it is still there.
 fn folder(app: &AppHandle) -> Result<PathBuf, String> {
     let v: serde_json::Value = std::fs::read(settings_file(app)?).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-    match v["mapFolder"].as_str().map(PathBuf::from) {
+    // "mapFolder" is what earlier versions called it
+    match v["dataFolder"].as_str().or(v["mapFolder"].as_str()).map(PathBuf::from) {
         Some(p) if p.is_dir() => Ok(p),
         _ => Err("NO_FOLDER".into()),
     }
 }
 
 #[tauri::command]
-fn get_map_folder(app: AppHandle) -> Option<String> { folder(&app).ok().map(|p| p.to_string_lossy().into_owned()) }
+fn get_data_folder(app: AppHandle) -> Option<String> { folder(&app).ok().map(|p| p.to_string_lossy().into_owned()) }
 
-/// Ask the user for the Map folder (a folder picker), remember it, and move an old AI config in the folder into the keychain.
+/// Ask the user for the Data folder (a folder picker), remember it, and move an old AI config in the folder into the keychain.
 /// Returns { folder, aiImported } or null if the picker was cancelled.
 #[tauri::command]
-async fn choose_map_folder(app: AppHandle) -> Result<Option<serde_json::Value>, String> {
+async fn choose_data_folder(app: AppHandle) -> Result<Option<serde_json::Value>, String> {
     let Some(picked) = app.dialog().file().blocking_pick_folder() else { return Ok(None) };
     let path = picked.into_path().map_err(|e| e.to_string())?;
     std::fs::create_dir_all(settings_dir(&app)?).map_err(|e| e.to_string())?;
-    std::fs::write(settings_file(&app)?, serde_json::json!({ "mapFolder": path }).to_string()).map_err(|e| e.to_string())?;
+    std::fs::write(settings_file(&app)?, serde_json::json!({ "dataFolder": path }).to_string()).map_err(|e| e.to_string())?;
     let imported = ai::import_legacy_config(&path, &ai::Keychain, &ai_file(&app)?).unwrap_or(false);
     Ok(Some(serde_json::json!({ "folder": path, "aiImported": imported })))
 }
 
-/// Run at every launch: an old AI config in the Map folder is imported once, then deleted.
+/// Run at every launch: an old AI config in the Data folder is imported once, then deleted.
 #[tauri::command]
 fn import_legacy_ai(app: AppHandle) -> Result<bool, String> { ai::import_legacy_config(&folder(&app)?, &ai::Keychain, &ai_file(&app)?) }
 
+/// Bytes cross the bridge raw (no JSON, no base64). The page sends the path in the `x-path` header and the bytes as the body.
+/// A read answers one status byte first: 0 = no such file, 1 = the file's bytes follow.
 #[tauri::command]
-fn list_maps(app: AppHandle) -> Result<Vec<String>, String> { store::list_maps(&folder(&app)?) }
+fn folder_read(app: AppHandle, path: String) -> Result<Response, String> {
+    Ok(Response::new(match data_folder::read(&folder(&app)?, &path)? {
+        Some(mut b) => { b.insert(0, 1); b }
+        None => vec![0],
+    }))
+}
 #[tauri::command]
-fn load_map(app: AppHandle, name: String) -> Result<Option<store::Loaded>, String> { store::load_map(&folder(&app)?, &name) }
+fn folder_write(app: AppHandle, request: Request<'_>) -> Result<(), String> {
+    let path = request.headers().get("x-path").and_then(|v| v.to_str().ok()).ok_or("No path was sent.")?;
+    let InvokeBody::Raw(bytes) = request.body() else { return Err("The bytes were not sent raw.".into()) };
+    data_folder::write(&folder(&app)?, path, bytes)
+}
 #[tauri::command]
-fn save_map(app: AppHandle, name: String, text: String, base: Option<String>, force: bool) -> Result<store::Saved, String> { store::save_map(&folder(&app)?, &name, &text, base.as_deref(), force) }
+fn folder_list(app: AppHandle, dir: String) -> Result<Vec<String>, String> { data_folder::list(&folder(&app)?, &dir) }
 #[tauri::command]
-fn list_snapshots(app: AppHandle, name: String) -> Result<Vec<String>, String> { store::list_snapshots(&folder(&app)?, &name) }
+fn folder_remove(app: AppHandle, path: String) -> Result<(), String> { data_folder::remove(&folder(&app)?, &path) }
 #[tauri::command]
-fn read_snapshot(app: AppHandle, name: String, id: String) -> Result<Option<String>, String> { store::read_snapshot(&folder(&app)?, &name, &id) }
+fn folder_modified(app: AppHandle, path: String) -> Result<Option<f64>, String> { data_folder::modified(&folder(&app)?, &path) }
+/// Old `<name>.json` Data files in the Data folder, read-only, for Import existing maps.
+#[tauri::command]
+fn folder_legacy_maps(app: AppHandle) -> Result<Vec<data_folder::Legacy>, String> { data_folder::legacy_maps(&folder(&app)?) }
 
 fn config(app: &AppHandle) -> Option<ai::Config> { ai::read_config(&ai_file(app).ok()?) }
 
@@ -103,7 +119,7 @@ fn ai_settings(app: AppHandle) -> serde_json::Value {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![get_map_folder, choose_map_folder, import_legacy_ai, list_maps, load_map, save_map, list_snapshots, read_snapshot, ai_status, ai_send, ai_test, ai_set_config, ai_remove, ai_settings])
+        .invoke_handler(tauri::generate_handler![get_data_folder, choose_data_folder, import_legacy_ai, folder_read, folder_write, folder_list, folder_remove, folder_modified, folder_legacy_maps, ai_status, ai_send, ai_test, ai_set_config, ai_remove, ai_settings])
         .run(tauri::generate_context!())
         .expect("error while running the app");
 }
