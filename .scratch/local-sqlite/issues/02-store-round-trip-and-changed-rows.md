@@ -4,20 +4,27 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests (already written):** `scripts/test-store.mjs`. When it passes, add it to `npm run verify`.
 
-- [ ] Every `data/*.json` and the rich map come back `canonical`-equal and pass `validate()`; `load(...).hash` equals the hash `create` returned
-- [ ] Removed keeps its order; a removed Entry stays a row with `removal_id`
-- [ ] A field with no column is refused and nothing is written (the error names the field)
-- [ ] A save that fails partway (bad reference, free-canvas step without size) changes nothing
-- [ ] Stale Base hash → `{ conflict: true }`, nothing written; `force` overwrites; `create` never overwrites
-- [ ] A save with the same Data file returns `{ ok, hash, unchanged: true }` and runs no write statement
-- [ ] A save that changes one field of one Card changes only that row and `maps` (assert with `total_changes()`)
-- [ ] Map names checked with `validName` as today
+- [x] Every `data/*.json` and the rich map come back `canonical`-equal and pass `validate()`; `load(...).hash` equals the hash `create` returned
+- [x] Removed keeps its order; a removed Entry stays a row with `removal_id`
+- [x] A field with no column is refused and nothing is written (the error names the field)
+- [x] A save that fails partway (bad reference, free-canvas step without size) changes nothing
+- [x] Stale Base hash → `{ conflict: true }`, nothing written; `force` overwrites; `create` never overwrites
+- [x] A save with the same Data file returns `{ ok, hash, unchanged: true }` and runs no write statement
+- [x] A save that changes one field of one Card changes only that row and `maps` (assert with `total_changes()`)
+- [x] Map names checked with `validName` as today
 
 ## Notes from ticket 01
 
 - `flow_steps.standalone` is `INTEGER` 0/1 in SQLite: map `true`/`false` <-> 1/0 both ways, and keep absent as `NULL`.
 - The free-canvas rule (a step on a free-canvas Flow needs `x`, `y`, `w`, `h`, and a minimum size) is NOT a table constraint. The store must check it before writing; the error text must contain "free canvas" (as `save_map` did in Postgres).
+
+## Implementation notes
+
+- The Base hash is `sha256(dataText(x))` where `x` is the Data file as the store will give it back (built in memory before writing), so `load().hash` always equals what `create`/`save` returned.
+- Rows are read in `sort` order (Departments, Members, Functions and Removed use their 1-based position as `sort`, as `save_map` did). Entries must keep sort order, so a test that appends an Entry gives it the highest `sort`.
+- Write order: `UPDATE maps`, row updates (changed columns only), deletes (children first), inserts (parents first).
+- `cards.owner_member_id` is not in `columns.js` and is written as NULL.

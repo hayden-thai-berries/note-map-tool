@@ -77,7 +77,8 @@ test('adding and deleting Entries touches only those rows', async () => {
   const { st, db } = await freshStore(), data = richMap(), r = await st.create('m', data);
   const edited = structuredClone(data);
   edited.links.pop();
-  edited.tickets.items.push({ ...structuredClone(edited.tickets.items[0]), id: 't_new', title: 'New', log: [] });
+  const top = Math.max(...edited.tickets.items.map((t) => t.sort));   // Entries are kept in sort order; a new one sorts last
+  edited.tickets.items.push({ ...structuredClone(edited.tickets.items[0]), id: 't_new', title: 'New', log: [], sort: top + 1024 });
   edited.tickets.nextId += 1;
   const before = changes(db);
   const s = await st.save('m', edited, r.hash); assert.ok(s.ok);
