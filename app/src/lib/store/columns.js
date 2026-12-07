@@ -29,7 +29,7 @@ export const KINDS = {
   ticket: { table: 'tickets',
     fields: { id: 'id', title: 'title', type: 'type', status: 'status', owner: 'owner', url: 'url', targetId: 'target_card_id|target_department_id', targetRaw: 'target_raw', notes: 'notes', description: 'description', priority: 'priority', project: 'project', formerIds: 'former_ids', requestedBy: 'requested_by', requested: 'requested', decision: 'decision', blocked: 'blocked', updated: 'updated', sort: 'sort', log: 'ticket_logs' },
     lists: { log: 'ticketLog' }, optional: ['url', 'targetId', 'targetRaw', 'notes', 'description', 'priority', 'project', 'formerIds', 'requestedBy', 'requested', 'decision', 'blocked', 'log'] },
-  ticketLog: { table: 'ticket_logs', fields: { date: 'date', hours: 'hours', note: 'note' }, pos: 'pos' },
+  ticketLog: { table: 'ticket_logs', fields: { date: 'date', start: 'start_time', end: 'end_time', hours: 'hours', note: 'note' }, pos: 'pos', optional: ['start', 'end'] },
   /* a Removed record: its own fields are columns of removals; `entry` is the removed Entry (a row of the table for `kind`) and
      `links` / `flowLinks` are the bundled Entries, all tagged with the same removal_id. */
   removal: { table: 'removals', fields: { id: 'id', kind: 'kind', label: 'label', removedAt: 'removed_at', flowId: 'flow_id', entry: 'removal_id', links: 'removal_id', flowLinks: 'removal_id' }, sort: 'sort', optional: ['flowId', 'links', 'flowLinks'],

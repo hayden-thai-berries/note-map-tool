@@ -9,6 +9,7 @@
  * so nothing is lost with them. */
 import { newId, STEP, FILE_TYPES } from './schema.js';
 import { effectiveWaits } from './flow-edit.js';
+import { toMin, validDate, timeProblem } from './timesheet.js';
 
 export { STEP };
 const now = () => new Date().toISOString();
@@ -247,9 +248,32 @@ export function moveTicket(d, id, status, reason = '') {
   need(STATUSES.includes(status), 'Unknown status.');
   updateTicket(d, id, { status, blocked: status === 'blocked' ? String(reason).trim() : undefined });
 }
-export function addLog(d, id, { date, hours, note = '' }) {
-  need(+hours > 0 && +hours <= 24, 'Hours must be between 0 and 24.');
-  const t = pick(d.tickets.items, id, 'ticket'); (t.log ||= []).push({ date: date || today(), hours: +hours, note }); t.updated = today();
+/* A log entry is { date, start, end, hours, note }: start and end are 'HH:MM' in 15-minute steps and hours is worked out from them.
+ * An old entry is { date, hours, note } (no times) and stays valid. All checks run before anything is changed. */
+function logEntry({ date, start, end, hours, note = '' }) {
+  need(validDate(date), 'That is not a valid date.');
+  if (start === undefined && end === undefined) { need(+hours > 0 && +hours <= 24, 'Hours must be between 0 and 24.'); return { date, hours: +hours, note }; }
+  const why = timeProblem(start, end); need(!why, why);
+  return { date, start, end, hours: (toMin(end) - toMin(start)) / 60, note };
+}
+export function addLog(d, id, { date, start, end, hours, note = '' }) {
+  const t = pick(d.tickets.items, id, 'ticket'), e = logEntry({ date: date || today(), start, end, hours, note });
+  (t.log ||= []).push(e); t.updated = today();
+}
+/* change any of date, start, end, note of an entry; the hours are worked out again. Giving an hours-only entry times makes it a block. */
+export function updateLog(d, id, index, patch) {
+  const t = pick(d.tickets.items, id, 'ticket'), old = (t.log || [])[index]; need(old, 'That time entry no longer exists.');
+  const { date, start, end, note } = { ...old, ...patch }, timed = start !== undefined || end !== undefined;
+  t.log[index] = logEntry({ date, start, end, hours: old.hours, note });
+  if (!timed) t.log[index].hours = old.hours;
+  t.updated = today();
+}
+/* move an entry to the end of another ticket's log, unchanged */
+export function moveLog(d, id, index, toId) {
+  const from = pick(d.tickets.items, id, 'ticket'), e = (from.log || [])[index]; need(e, 'That time entry no longer exists.');
+  const to = pick(d.tickets.items, toId, 'ticket'); if (to === from) return;
+  from.log.splice(index, 1); if (!from.log.length) delete from.log;
+  (to.log ||= []).push(e); from.updated = to.updated = today();
 }
 export function removeLog(d, id, index) { const t = pick(d.tickets.items, id, 'ticket'); t.log.splice(index, 1); if (!t.log.length) delete t.log; t.updated = today(); }
 export function removeTicket(d, id) {

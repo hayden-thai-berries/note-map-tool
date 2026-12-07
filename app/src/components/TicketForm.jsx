@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { useRecords, apply } from '../lib/records.js';
+import { useRecords, apply, commit } from '../lib/records.js';
 import * as o from '../lib/ops.js';
 import { Btn } from './ui.jsx';
 import { useCommit } from './modals/Modal.jsx';
+import TimeBlockEditor from './TimeBlockEditor.jsx';
+import { dayLabel, entryHours } from '../lib/timesheet.js';
 import { memberNamesFor } from '../lib/rollup.js';
 
 const L = ({ t, children }) => <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-500">{t}<div className="mt-0.5 text-sm font-normal normal-case tracking-normal text-slate-900">{children}</div></label>;
@@ -18,7 +20,7 @@ export default function TicketForm({ id, onClose, onOpen, onChangeDate, preset =
   const { data } = useRecords(), t = id ? data.tickets.items.find((x) => x.id === id) : null;
   const [v, setV] = useState(() => t ? { ...t, priority: t.priority || 'normal' } : { type: 'ticket', status: 'todo', priority: 'normal', title: '', ...preset });
   const [start] = useState(() => JSON.stringify(v)), dirty = JSON.stringify(v) !== start, [hint, setHint] = useState(false);
-  const [hours, setHours] = useState(''), [logNote, setLogNote] = useState(''), [sure, setSure] = useState(false);
+  const [sure, setSure] = useState(false), [editing, setEditing] = useState(null), [deleting, setDeleting] = useState(null), [logError, setLogError] = useState(null);
   const set = (k) => (e) => setV({ ...v, [k]: e.target.value });
   const projects = data.tickets.items.filter((x) => x.type === 'project' && x.id !== id), live = t || null;
   /* a saved project lists what belongs to it; anything that is not a project and not yet in one can be linked */
@@ -39,7 +41,10 @@ export default function TicketForm({ id, onClose, onOpen, onChangeDate, preset =
   const retyped = !!(live && v.type !== live.type), nextId = retyped ? o.idForType(data, live, v.type) : null;
   const stuck = retyped && live.type === 'project' ? data.tickets.items.filter((x) => x.project === id).length : 0;
   const submit = () => { if (!stuck) c.run((d) => (id ? o.updateTicket(d, id, clean()) : o.addTicket(d, clean()))); };
-  const total = (live?.log || []).reduce((a, e) => a + (+e.hours || 0), 0);
+  const total = (live?.log || []).reduce((a, e) => a + entryHours(e), 0);
+  /* newest day first, then the later block first; each row keeps its place in the log */
+  const entries = (live?.log || []).map((e, i) => ({ e, i })).sort((a, b) => (b.e.date > a.e.date ? 1 : b.e.date < a.e.date ? -1 : (b.e.start || '') > (a.e.start || '') ? 1 : -1));
+  const removeEntry = async (i) => { const r = await commit((d) => o.removeLog(d, id, i)); setDeleting(null); setLogError(r.ok ? null : r.conflict ? 'This map changed on disk since you opened it. Reload it, then try again.' : r.error); };
   return (
     <div className="fixed inset-0 z-40 flex justify-end bg-slate-900/30" onClick={onClose}>
       <form className="h-full w-[420px] overflow-auto bg-white p-5 shadow-2xl" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); submit(); }} aria-label="Ticket">
@@ -96,8 +101,19 @@ export default function TicketForm({ id, onClose, onOpen, onChangeDate, preset =
         {live && (
           <div className="mb-3 rounded-lg border border-slate-200 bg-slate-50 p-2">
             <div className="mb-1 flex justify-between text-sm"><b>Time spent</b><b>{Math.round(total * 100) / 100} h</b></div>
-            <ul className="mb-2 text-sm">{(live.log || []).map((e, i) => <li key={i} className="flex items-center justify-between gap-2 py-0.5"><span>{e.date} · {e.hours} h{e.note ? ' · ' + e.note : ''}</span><button type="button" aria-label="Remove time entry" className="text-red-700" onClick={() => apply((d) => o.removeLog(d, id, i))}>×</button></li>)}</ul>
-            <div className="flex gap-1.5"><input aria-label="Hours worked" type="number" min="0.25" max="24" step="0.25" placeholder="Hours" className={`${f} !w-20`} value={hours} onChange={(e) => setHours(e.target.value)} /><input aria-label="What did you do" className={f} placeholder="What did you do? (optional)" value={logNote} onChange={(e) => setLogNote(e.target.value)} /><Btn disabled={!(+hours > 0)} onClick={() => { if (apply((d) => o.addLog(d, id, { hours, note: logNote }))) { setHours(''); setLogNote(''); } }}>Log</Btn></div>
+            <ul className="text-sm">{entries.map(({ e, i }) => (
+              <li key={i}>{editing === i ? <TimeBlockEditor data={data} ticketId={id} index={i} onDone={() => setEditing(null)} /> : (
+                <div className="flex items-center gap-2 py-0.5">
+                  <span className="w-20 shrink-0 text-slate-500">{dayLabel(e.date)}</span>
+                  {e.start ? <span className="shrink-0 font-mono text-xs">{e.start}–{e.end}</span> : <i className="shrink-0 text-xs text-slate-400">no times</i>}
+                  <span className="min-w-0 flex-1 truncate text-slate-700">{e.note}</span>
+                  <span className="shrink-0">{Math.round(entryHours(e) * 100) / 100} h</span>
+                  {deleting === i
+                    ? <><button type="button" className="shrink-0 rounded-lg border border-red-300 bg-white px-1.5 text-xs text-red-700 hover:bg-red-50" onClick={() => removeEntry(i)}>Yes, delete</button><button type="button" className="shrink-0 text-xs text-slate-500" onClick={() => setDeleting(null)}>Keep</button></>
+                    : <><button type="button" aria-label="Edit block" className="shrink-0 text-slate-400 hover:text-blue-700" onClick={() => { setDeleting(null); setEditing(i); }}>✎</button><button type="button" aria-label="Delete block" className="shrink-0 text-red-700" onClick={() => setDeleting(i)}>×</button></>}
+                </div>)}</li>))}</ul>
+            {logError && <p role="alert" className="mt-1 rounded-lg border border-red-300 bg-red-50 px-2 py-1 text-sm text-red-800">{logError}</p>}
+            <TimeBlockEditor data={data} ticketId={id} />
           </div>
         )}
         {c.error && <p role="alert" className="mb-2 rounded-lg border border-red-300 bg-red-50 px-2 py-1 text-sm text-red-800">{c.error}</p>}

@@ -136,7 +136,11 @@ function buildRows(name, d) {
     const isDept = t.targetId != null && deptIds.has(t.targetId) && !cardIds.has(t.targetId);
     put('tickets', { ...scalars('ticket', t), target_card_id: t.targetId != null && !isDept ? t.targetId : null,
       target_department_id: isDept ? t.targetId : null, removal_id: removal });
-    (t.log || []).forEach((g, i) => put('ticket_logs', { ticket_id: t.id, pos: i, ...scalars('ticketLog', g) }));
+    (t.log || []).forEach((g, i) => {
+      const row = { ticket_id: t.id, pos: i, ...scalars('ticketLog', g) };
+      for (const c of ['start_time', 'end_time']) if (row[c] == null) delete row[c]; /* an hours-only entry leaves them out, so a file from before blocks still takes it */
+      put('ticket_logs', row);
+    });
   };
 
   d.departments.forEach((dep, i) => {

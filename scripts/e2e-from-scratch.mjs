@@ -44,8 +44,8 @@ try {
   await typeLabel('Title', 'Rebuild Orders import'); await typeLabel('Type', 'project'); await typeLabel('About', await js(`[...document.querySelectorAll('select option')].find((o) => o.text === 'Orders').value`));
   await click('Create'); await until(`document.body.textContent.includes('Rebuild Orders import') && !document.querySelector('form[aria-label=Ticket]')`, 'ticket on board, form closed');
   r.check('ticket created from the form', true);
-  await js(`document.querySelector('[aria-label^="Open P"]').click(), true`); await until(`!!document.querySelector('[aria-label="Hours worked"]')`, 'ticket opened again');
-  await type('Hours worked', '2.5'); await type('What did you do', 'First test'); await click('Log'); await until(`document.body.textContent.includes('2.5 h')`, 'time logged');
+  await js(`document.querySelector('[aria-label^="Open P"]').click(), true`); await until(`!!document.querySelector('[role=group][aria-label="Log time"]')`, 'ticket opened again');
+  await choose('Start', '09:00', 'Log time'); await choose('End', '11:30', 'Log time'); await type('Note', 'First test', 'Log time'); await click('Log'); await until(`document.body.textContent.includes('2.5 h')`, 'time logged');
   await click('Save'); await H.sleep(300);
 
   await click('Business flows'); await until(`!!document.querySelector('[aria-label="New flow name"]')`, 'flows view');

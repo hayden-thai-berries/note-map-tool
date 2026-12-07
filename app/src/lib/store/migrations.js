@@ -155,6 +155,9 @@ CREATE TABLE ticket_logs (
   PRIMARY KEY (map_id, ticket_id, pos),
   FOREIGN KEY (map_id, ticket_id) REFERENCES tickets (map_id, id) ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED
 );
+`, `
+ALTER TABLE ticket_logs ADD COLUMN start_time TEXT;
+ALTER TABLE ticket_logs ADD COLUMN end_time TEXT;
 `];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

@@ -11,11 +11,13 @@
  *                   teams: [], unreadable: [], steps: [{ id, team, title, day, sheetId|sheetName, ticket, note, standalone?, kind?: 'start'|'end'|'decision' (absent = an ordinary step),
  *                   triggers: [{ stepId, msg } | { team, msg }], backs: [{ stepId, msg }] }] }],
  *   tickets:     { nextId, extra: {}, items: [ticket as before, with target replaced by targetId (or targetRaw if it points at nothing)] },
+ *               a ticket's log entry is { date, start?, end?, hours, note }: start and end ('HH:MM', 15-minute steps, 00:00 to 24:00) come together, and hours must equal the time between them (an old entry has no times: just hours)
  *   removed:     [{ id, kind, label, removedAt, entry, ... where it sat, so it can be put back }],
  *   meta:        { importedFrom?, legacy?: { mapMd?, flowsMd? } }
  * }
  *   flowLinks?:  [{ id, sort, fromFlowId, toFlowId, label, fromStepId? }]   (a Flow connection: this Flow leads to that one; optional list, absent = none)
  * Sheets, links, tickets, flows and flow steps carry a permanent `sort` number (ascending in their list); see ops.js. Order of the arrays is the order on screen. Entries point at each other by id; names are only labels. */
+import { timeProblem, toMin } from './timesheet.js';
 export const SCHEMA_VERSION = 1;
 export const STEP_KINDS = ['start', 'end', 'decision'];
 /* a flow's layout: absent or 'swimlane' = lanes (the default); 'free' = every step is a box placed by hand (x, y, w, h and a shape) and there are no lanes */
@@ -114,6 +116,11 @@ export function validate(d) {
     if (typeof l.label !== 'string') bad.push(`flow connection ${l.id} has no label text`);
   });
   d.tickets.items.forEach((t) => { if (t.targetId && !known.has(t.targetId) && !deptIds.has(t.targetId)) bad.push(`ticket ${t.id} points at a missing target`); });
+  d.tickets.items.forEach((t) => (t.log || []).forEach((e, i) => {
+    const at = `ticket ${t.id} log entry ${i + 1}`, a = e.start !== undefined, b = e.end !== undefined;
+    if (a !== b) bad.push(`${at} needs both a start and end time`);
+    else if (a) { const why = timeProblem(e.start, e.end); if (why) bad.push(`${at}: ${why}`); else if (Math.abs(e.hours - (toMin(e.end) - toMin(e.start)) / 60) > 1e-9) bad.push(`${at} has hours that do not match its times`); }
+  }));
   const sorted = (list, what) => list.forEach((x, i) => { if (typeof x.sort !== 'number' || (i && x.sort <= list[i - 1].sort)) bad.push(`${what} ${x.id ?? i} is out of order or has no sort number`); });
   sorted(d.sheets, 'sheet'); sorted(d.links, 'link'); sorted(d.tickets.items, 'ticket'); sorted(d.flows, 'flow'); sorted(Array.isArray(d.flowLinks) ? d.flowLinks : [], 'flow connection'); d.flows.forEach((f) => { sorted(f.steps || [], 'step'); sorted(f.notes || [], 'note'); });
   return bad;
