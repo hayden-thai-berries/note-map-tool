@@ -34,8 +34,8 @@ test('project items, flow steps and steps in Removed follow the new id', () => {
 });
 
 test('the same date changes nothing', () => {
-  const d = withTickets({ id: 'T20261208.004', type: 'ticket' });
-  assert.equal(ops.changeCreatedDate(d, 'T20261208.004', '2026-12-08'), 'T20261208.004');
+  const d = withTickets({ id: 'T20261120.004', type: 'ticket' });
+  assert.equal(ops.changeCreatedDate(d, 'T20261120.004', '2026-11-20'), 'T20261120.004');
   assert.equal(d.tickets.items[0].formerIds, undefined);
 });
 
